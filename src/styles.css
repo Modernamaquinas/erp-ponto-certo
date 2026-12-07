@@ -515,3 +515,6 @@ button.cartao:hover { border-color: var(--marca); }
 
 /* acerto do crediário (AcertoReceber.jsx) */
 .tabela tr.selecionada td { background: var(--superficie-2); }
+
+/* Marketplaces — Shopee: NF-e do pedido (028) */
+.mk-nota { display: grid; gap: 4px; justify-items: start; font-size: 13px; }

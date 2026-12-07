@@ -26,8 +26,9 @@ async function destinatarioDoCliente(sb, clienteId) {
 /**
  * corpo: { modelo: 55|65, itens: [{ produto_id, quantidade, valor_unitario?, desconto? }],
  *          pagamentos: [{ forma, valor, cartao? }], cliente_id?, cpf? (NFC-e), venda_id?, inf_complementar? }
+ * opcoes (só do servidor, nunca do corpo vindo do navegador): { intermediador: { cnpj, id } } = venda por marketplace (NF-e).
  */
-export async function emitirNota(sb, usuario, corpo) {
+export async function emitirNota(sb, usuario, corpo, { intermediador } = {}) {
   const modelo = Number(corpo.modelo);
   if (![55, 65].includes(modelo)) throw erro400('Modelo inválido');
   const cfg = await configFiscal(sb);
@@ -57,7 +58,7 @@ export async function emitirNota(sb, usuario, corpo) {
   else if (modelo === 65 && corpo.cpf) destinatario = { cpf_cnpj: corpo.cpf, nome: corpo.nome_consumidor || null };
   const base = { modelo, ambiente, serie, itens, pagamentos: corpo.pagamentos, destinatario, natOp: cfg.natureza_operacao,
     infCpl: [cfg.inf_complementar, corpo.inf_complementar].filter(Boolean).join(' ') || undefined,
-    frete: Number(corpo.frete) || 0 };
+    frete: Number(corpo.frete) || 0, intermediador };
 
   // valida tudo antes de gastar um número
   try { montarNota({ ...base, numero: 1 }); } catch (e) { if (e instanceof ErroNota) throw erro400(e.message); throw e; }

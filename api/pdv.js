@@ -11,12 +11,17 @@
 import { supabaseServico, exigirUsuario, rota, ErroHttp } from './_lib/supabase.js';
 import { emitirNotaDaVenda } from './_lib/pdv.js';
 import { sincronizarMl, mlConfigurado } from './_lib/marketplaces.js';
+import { sincronizarShopee } from './_lib/shopeeLoja.js';
+import { shopeeConfigurada } from './_lib/shopee.js';
 
-// Depois de uma venda/consignado/reserva que mexe no estoque: atualiza os anúncios do ML na hora (pedidos novos do ML primeiro,
-// para não reenviar quantidade velha). Nunca derruba a venda: erro fica no anúncio e a rotina agendada tenta de novo.
+// Depois de uma venda/consignado/reserva que mexe no estoque: atualiza os anúncios do ML e da Shopee na hora (pedidos novos do canal
+// primeiro, para não reenviar quantidade velha). Nunca derruba a venda: erro fica no anúncio e a rotina agendada tenta de novo.
 function atualizarCanais(sb) {
-  if (!mlConfigurado()) return Promise.resolve(null);
-  return Promise.race([sincronizarMl(sb).catch((e) => ({ erro: e.message })), new Promise((ok) => setTimeout(() => ok({ erro: 'tempo esgotado' }), 20000))]);
+  const canais = [];
+  if (mlConfigurado()) canais.push(sincronizarMl(sb).catch((e) => ({ erro: e.message })));
+  if (shopeeConfigurada()) canais.push(sincronizarShopee(sb).catch((e) => ({ erro: e.message })));
+  if (!canais.length) return Promise.resolve(null);
+  return Promise.race([Promise.all(canais), new Promise((ok) => setTimeout(() => ok({ erro: 'tempo esgotado' }), 20000))]);
 }
 
 export const config = { maxDuration: 60 };

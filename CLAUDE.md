@@ -110,3 +110,11 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   do `createClient` e o `App` mostra `NovaSenha`). Exige no Supabase (Authentication → URL Configuration) Site URL
   `https://erp-ponto-certo.vercel.app` e essa URL nas Redirect URLs; senão o link vai para localhost:3000. E-mail pelo SMTP padrão do
   Supabase (poucos envios por hora).
+- Shopee (028/029, `api/_lib/shopee.js` cliente/assinatura/tokens + `api/_lib/shopeeLoja.js` rotinas, testes em `tests/shopee.test.mjs`): mesmo
+  modelo do ML em `marketplace_*`, anúncio = `<item_id>` ou `<item_id>:<model_id>` (estoque por variação). Conexão pela tela ("Conectar loja
+  Shopee" → auth_partner → `GET /api/marketplaces?shopee_retorno=1` com `estado` assinado → `shopee_auth`); access_token ~4 h renovado pela
+  rotina de 5 min (`sincronizarShopee` renova mesmo com tudo desligado; refresh_token ~30 dias). NF-e do pedido (55) com destinatário do
+  pedido (cliente criado/achado pelo CPF), `indPres 2` + intermediador (`CNPJ_SHOPEE`, `id_intermediario` = nome da loja); XML enviado por
+  `upload_invoice_doc` (file_type 4) só em produção e 5 min após a autorização. `emitir_nfe` liga a emissão automática dos pedidos a enviar.
+  A doc oficial (open.shopee.com) não abre para leitura automática: hosts/campos seguem o SDK QuoVadis86/shopee-sdk e o next_erp #1522 —
+  validar no sandbox. Credenciais: `scripts/configurar-shopee.mjs`.

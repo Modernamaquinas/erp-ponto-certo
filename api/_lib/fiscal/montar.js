@@ -70,9 +70,10 @@ export function cfopDestino(cfop, interestadual) {
  * @param {Array} p.itens  [{ codigo, descricao, ncm, cest, cfop, csosn, origem, unidade, ean, quantidade, valor_unitario, desconto, ibpt:{federal,estadual,municipal} }]
  * @param {Array} p.pagamentos [{ forma: 'dinheiro'|'credito'|..., valor, cartao?: { cnpj, bandeira, autorizacao, integrado } }]
  * @param {object} [p.destinatario] { nome, cpf_cnpj, ie, email, endereco: { logradouro, numero, complemento, bairro, cMun, municipio, uf, cep, fone } }
+ * @param {object} [p.intermediador] venda num marketplace: { cnpj da plataforma, id = identificador da loja nela } (só NF-e)
  */
 export function montarNota({ modelo, ambiente, serie, numero, itens, pagamentos, destinatario, natOp = 'VENDA DE MERCADORIA',
-  infCpl, dhEmi = dataHoraSP(), emitente = EMITENTE, frete = 0 }) {
+  infCpl, dhEmi = dataHoraSP(), emitente = EMITENTE, frete = 0, intermediador }) {
   if (![55, 65].includes(modelo)) throw new ErroNota('Modelo deve ser 55 (NF-e) ou 65 (NFC-e)');
   if (!itens?.length) throw new ErroNota('A nota precisa de pelo menos um item');
   if (itens.length > 990) throw new ErroNota('Máximo de 990 itens por nota');
@@ -91,6 +92,15 @@ export function montarNota({ modelo, ambiente, serie, numero, itens, pagamentos,
   const entregaNfce = nfce && vFrete > 0;
   if (vFrete > 0) nota.modalidade_frete = 0;
   if (entregaNfce) nota.presenca_comprador = 4;
+  // venda pela internet em plataforma de terceiros (Shopee, ML): indPres 2 + indIntermed 1 + CNPJ e idCadIntTran da plataforma
+  if (intermediador) {
+    if (nfce) throw new ErroNota('Venda com intermediador só por NF-e');
+    const cnpjInt = so(intermediador.cnpj);
+    if (cnpjInt.length !== 14 || !documentoValido(cnpjInt)) throw new ErroNota('CNPJ do intermediador inválido');
+    const idInt = String(intermediador.id || '').trim().slice(0, 60);
+    if (idInt.length < 2) throw new ErroNota('Falta o identificador da loja no intermediador');
+    Object.assign(nota, { presenca_comprador: 2, indicador_intermediario: 1, cnpj_intermediario: cnpjInt, id_intermediario: idInt });
+  }
 
   // destinatário
   const doc = so(destinatario?.cpf_cnpj);
