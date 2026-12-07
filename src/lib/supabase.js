@@ -1,5 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
+// O link do e-mail "Esqueci minha senha" volta com #access_token=…&type=recovery (ou #error=… se expirou).
+// Lido antes do createClient, que consome o hash ao abrir a sessão.
+const hashInicial = typeof window === 'undefined' ? '' : window.location.hash;
+export const veioDeRecuperacao = /type=recovery/.test(hashInicial);
+export const erroDoLink = /error_code=|error=access_denied/.test(hashInicial);
+if (erroDoLink) window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
+
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 /** Chama uma função do /api com o token do usuário logado. Lança Error com a mensagem do servidor. */

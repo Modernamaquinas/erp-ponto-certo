@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase.js';
+import { supabase, veioDeRecuperacao } from './lib/supabase.js';
 import { useRota, PerfilCtx, podeFinanceiro } from './lib/contexto.js';
 import { Aviso } from './componentes/ui.jsx';
-import Login from './paginas/Login.jsx';
+import Login, { NovaSenha } from './paginas/Login.jsx';
 import Painel from './paginas/Painel.jsx';
 import Clientes from './paginas/Clientes.jsx';
 import ClienteDetalhe from './paginas/ClienteDetalhe.jsx';
@@ -104,11 +104,15 @@ export default function App() {
   const [sessao, setSessao] = useState(undefined);
   const [perfil, setPerfil] = useState(undefined);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [recuperando, setRecuperando] = useState(veioDeRecuperacao);
   const rota = useRota();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecuperando(true);
+      setSessao(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -122,6 +126,7 @@ export default function App() {
 
   if (sessao === undefined) return <div className="tela-cheia">Carregando…</div>;
   if (!sessao) return <Login />;
+  if (recuperando) return <NovaSenha aoConcluir={() => { setRecuperando(false); window.location.hash = '/'; }} />;
   if (perfil === undefined) return <div className="tela-cheia">Carregando…</div>;
   if (perfil === null) {
     return (

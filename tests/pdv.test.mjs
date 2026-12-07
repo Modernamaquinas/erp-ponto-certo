@@ -64,10 +64,12 @@ test('crediário gera parcelas mensais no contas a receber', async () => {
     const id = await venda(db, { operador_codigo: '1234', cliente_id: 10, itens: [{ produto_id: 6, quantidade: 5, preco_unitario: 20 }],
       pagamentos: [{ forma: 'crediario', valor: 100, parcelas: 3, primeiro_vencimento: '2026-12-10' }] });
     const parc = (await db.query(`select parcela, vencimento::text, valor::text, status from contas_receber where venda_id = $1 order by parcela`, [id])).rows;
+    // o banco impõe a 1ª parcela no dia 10 do mês seguinte a hoje, então as datas esperadas dependem do dia em que o teste roda
+    const venc = (await db.query(`select (vencimento_crediario(current_date) + make_interval(months => n))::date::text as d from generate_series(0, 2) n order by n`)).rows.map((r) => r.d);
     assert.deepEqual(parc, [
-      { parcela: 1, vencimento: '2026-12-10', valor: '33.33', status: 'aberto' },
-      { parcela: 2, vencimento: '2027-01-10', valor: '33.33', status: 'aberto' },
-      { parcela: 3, vencimento: '2027-02-10', valor: '33.34', status: 'aberto' },
+      { parcela: 1, vencimento: venc[0], valor: '33.33', status: 'aberto' },
+      { parcela: 2, vencimento: venc[1], valor: '33.33', status: 'aberto' },
+      { parcela: 3, vencimento: venc[2], valor: '33.34', status: 'aberto' },
     ]);
     assert.equal((await um(db, 'select count(*)::int as n from caixa_lancamentos')).n, 0);
   } finally { await db.close(); }

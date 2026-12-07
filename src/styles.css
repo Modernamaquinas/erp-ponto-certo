@@ -226,6 +226,9 @@ button.cartao:hover { border-color: var(--marca); }
 .login-logo { width: 220px; max-width: 100%; justify-self: center; background: #fff; border-radius: 8px; padding: 6px; }
 .login-caixa h1 { font-size: 16px; text-align: center; color: var(--texto-2); font-weight: 600; }
 .login-erro { color: var(--erro); margin: 0; }
+.login-ok { color: var(--ok, #1a7f37); margin: 0; }
+.login-dica { margin: 0; color: var(--texto-2); font-size: 14px; }
+.login-link { background: none; border: 0; color: var(--texto-2); text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; justify-self: center; padding: 4px; }
 
 /* ---------------------------------------------------------------- gráfico de vendas (série única) */
 .grafico { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px; display: grid; gap: 12px; }

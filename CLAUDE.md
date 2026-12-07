@@ -106,3 +106,7 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   formas, troco, declaração de quitação; sem saldo em aberto declara o crediário todo quitado) e "Contas pagas" (compra de origem por
   `venda_id` com itens, vencimentos, recebimentos com data/forma). No fim do acerto, no detalhe do título e pela seleção de títulos pagos
   em Contas a Receber (botão 🖨 Comprovantes). Térmica 80 mm ou A4 (preferência em localStorage `pc-comprovante-a4`).
+- Login: "Esqueci minha senha" (`resetPasswordForEmail`, volta em `/#access_token=…&type=recovery`; `src/lib/supabase.js` lê o hash antes
+  do `createClient` e o `App` mostra `NovaSenha`). Exige no Supabase (Authentication → URL Configuration) Site URL
+  `https://erp-ponto-certo.vercel.app` e essa URL nas Redirect URLs; senão o link vai para localhost:3000. E-mail pelo SMTP padrão do
+  Supabase (poucos envios por hora).
