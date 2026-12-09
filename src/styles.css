@@ -531,3 +531,9 @@ button.cartao:hover { border-color: var(--marca); }
 .atalho-prevenda { background: #24589c; }
 .atalho-orcamento { background: #b4540a; }
 @media (max-width: 860px) { .atalhos-venda { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- PDV: envio ao cliente pelo WhatsApp (EnviarWhatsApp.jsx) */
+.pdv-zap { flex-direction: column; align-items: stretch; margin-top: 12px; }
+.pdv-zap-titulo { font-size: 14px; }
+.pdv-zap-opcoes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.pdv-zap-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }

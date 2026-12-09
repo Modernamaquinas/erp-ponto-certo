@@ -7,6 +7,7 @@ import { htmlComprovante, htmlOrcamento } from '../lib/documentos.js';
 import { Pagina, Campo, Tabela, Modal, Aviso, Etiqueta, useAvisar } from '../componentes/ui.jsx';
 import { BuscaCliente } from './NotasFiscais.jsx';
 import { PreVendasAbertas } from './PreVenda.jsx';
+import EnviarWhatsApp from '../componentes/EnviarWhatsApp.jsx';
 
 // PDV (venda no balcão) e orçamento. A tela só libera depois do código de 4 dígitos do operador,
 // que vai junto em cada operação (o servidor confere permissões de desconto, estoque e custo).
@@ -280,7 +281,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
           enviar={(extra) => api('pdv', { corpo: { acao: 'finalizar', codigo: op.codigo, cliente_id: cliente?.id, cliente_nome: cliente ? undefined : nomeAvulso || undefined, orcamento_id: orcamentoId || undefined,
             desconto_geral: num(descGeral), itens: payloadItens(), ...extra } })} />
       )}
-      {resultado?.venda_id && <ResultadoVenda r={resultado} op={op} cliente={cliente} descGeral={num(descGeral)} aoNova={novaVenda} />}
+      {resultado?.venda_id && <ResultadoVenda r={resultado} op={op} cliente={cliente} nomeAvulso={nomeAvulso} descGeral={num(descGeral)} aoNova={novaVenda} />}
       {resultado?.orcamento && (
         <Modal aberto titulo={`${{ consignado: 'Consignado', reserva: 'Reserva' }[resultado.orcamento.tipo] || 'Orçamento'} ${resultado.orcamento.id} salvo`} aoFechar={() => { setResultado(null); navegar('/orcamentos'); }}
           rodape={<>
@@ -288,6 +289,8 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
             <button type="button" className="btn btn-pri" autoFocus onClick={() => imprimirHtml(htmlOrcamento(resultado.orcamento, resultado.itens), { titulo: `Orçamento ${resultado.orcamento.id}` })}>{resultado.orcamento.tipo === 'consignado' ? 'Imprimir termo do consignado' : 'Imprimir'}</button>
           </>}>
           <p>Total: <strong>{moeda(resultado.orcamento.total)}</strong>{resultado.orcamento.validade && <> — válido até {resultado.orcamento.validade.split('-').reverse().join('/')}</>}</p>
+          <EnviarWhatsApp cliente={cliente} nomeCliente={resultado.orcamento.cliente_nome || nomeAvulso} valor={resultado.orcamento.total}
+            referencia={`ORC${resultado.orcamento.id}`} orcamento={{ ...resultado.orcamento, itens: resultado.itens }} />
         </Modal>
       )}
     </div>
@@ -442,7 +445,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
   );
 }
 
-function ResultadoVenda({ r, op, cliente, descGeral, aoNova }) {
+function ResultadoVenda({ r, op, cliente, nomeAvulso, descGeral, aoNova }) {
   const avisar = useAvisar();
   const [nota, setNota] = useState(r.nota || null);
   const [erroNfce, setErroNfce] = useState(r.erro_nfce || (r.nota && r.nota.status !== 'autorizada' ? r.nota.motivo : null));
@@ -454,36 +457,6 @@ function ResultadoVenda({ r, op, cliente, descGeral, aoNova }) {
     frete: r.frete, endereco: r.endereco, entrega: r.entrega, total: r.total, troco: r.troco, operador: op.nome, cliente: cliente?.nome, nota }), { titulo: `Venda ${r.venda_id}` });
   const danfce = () => imprimirNota(nota.id).catch((e) => avisar(`Impressão: ${e.message}`, 'erro'));
   const salvar = (tipo) => salvarArquivoNota(nota.id, tipo).catch((e) => avisar(`Salvar: ${e.message}`, 'erro'));
-  const [zap, setZap] = useState(null); // { fone } enquanto o formulário do WhatsApp está aberto
-  const [abrindoZap, setAbrindoZap] = useState(false);
-  async function abrirZap() {
-    let fone = '';
-    if (cliente?.id) {
-      const { data } = await supabase.from('clientes').select('celular, celular_cobranca, telefone').eq('id', cliente.id).maybeSingle();
-      fone = data?.celular || data?.celular_cobranca || data?.telefone || '';
-    }
-    setZap({ fone });
-  }
-  async function enviarZap() {
-    let d = String(zap.fone || '').replace(/D/g, '');
-    if (d.length === 10 || d.length === 11) d = `55${d}`;
-    if (d.length < 12) return avisar('Informe o celular com DDD.', 'erro');
-    setAbrindoZap(true);
-    try {
-      const l = await api('fiscal', { corpo: { acao: 'link', id: nota.id } });
-      const nome = (cliente?.nome || '').split(' ')[0];
-      const msg = `Olá${nome ? ` ${nome.charAt(0)}${nome.slice(1).toLowerCase()}` : ''}! Segue a NF-e nº ${nota.numero} da Ponto Certo Ferragens, no valor de ${moeda(r.total)}.
-
-`
-        + `DANFE (PDF): ${l.danfe}
-XML: ${l.xml}
-
-Os links valem por ${l.dias} dias. Obrigado pela preferência!`;
-      window.open(`https://wa.me/${d}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-      setZap(null);
-    } catch (e) { avisar(`WhatsApp: ${e.message}`, 'erro'); }
-    setAbrindoZap(false);
-  }
 
   useEffect(() => { if (autorizada && acaoAposEmitir(ehNfe ? 55 : 65) === 'automatico') danfce(); }, []);
 
@@ -513,17 +486,10 @@ Os links valem por ${l.dias} dias. Obrigado pela preferência!`;
         <div className="pdv-nfe-acoes">
           <button type="button" className="btn btn-sec" onClick={() => salvar('danfe')}>Salvar PDF (DANFE)</button>
           <button type="button" className="btn btn-sec" onClick={() => salvar('xml')}>Salvar XML</button>
-          <button type="button" className="btn btn-zap" onClick={abrirZap}>Enviar por WhatsApp</button>
         </div>
       )}
-      {zap && (
-        <div className="pdv-zap">
-          <Campo rotulo="Celular do cliente (com DDD)"><input inputMode="tel" value={zap.fone} autoFocus onChange={(e) => setZap({ fone: e.target.value })} placeholder="(54) 99999-9999" /></Campo>
-          <button type="button" className="btn btn-zap" onClick={enviarZap} disabled={abrindoZap}>{abrindoZap ? 'Gerando link…' : 'Abrir WhatsApp'}</button>
-          <button type="button" className="btn btn-sec btn-peq" onClick={() => setZap(null)}>Cancelar</button>
-          <p className="texto-fraco">Abre o WhatsApp com a mensagem pronta e os links do PDF e do XML (válidos por 60 dias). Confira e aperte enviar.</p>
-        </div>
-      )}
+      <EnviarWhatsApp cliente={cliente} nomeCliente={nomeAvulso} valor={r.total} referencia={`VENDA${r.venda_id}`}
+        nota={nota ? { ...nota, sigla } : { status: 'pendente', sigla }} />
       {!autorizada && (
         <Aviso tipo="erro">A venda foi gravada e está no caixa, mas a {sigla} não foi autorizada: {erroNfce || 'sem resposta'}.{' '}
           {ehNfe && 'Se for cadastro do cliente (endereço, CPF/CNPJ, IE), corrija em Clientes e tente de novo. '}
