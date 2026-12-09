@@ -6,7 +6,11 @@
 // Tokens em shopee_auth (028): access_token ~4 h, refresh_token ~30 dias e muda a cada renovação (a rotina de 5 min mantém vivo).
 // A documentação oficial (open.shopee.com) não abre para leitura automática: hosts, caminhos e campos seguem o SDK
 // QuoVadis86/shopee-sdk e o relato do next_erp #1522. Conferir no sandbox antes de ligar em produção.
+//   SHOPEE_PROXY_URL                         http://usuario:senha@IP:porta do servidor de IP fixo (IP Whitelist da Shopee)
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import http from 'node:http';
+import https from 'node:https';
+import tls from 'node:tls';
 
 const HOSTS = {
   producao: 'https://openplatform.shopee.com.br',
@@ -60,23 +64,82 @@ export async function chamarShopee(caminho, { metodo = 'GET', query = {}, corpo,
     if (v == null || v === '') continue;
     for (const x of Array.isArray(v) ? v : [v]) q.append(k, String(x));
   }
-  let r;
+  let r, texto;
   try {
-    r = await fetch(`${hostShopee()}${caminho}?${q}`, {
+    const op = {
       method: metodo,
       headers: corpo ? { 'Content-Type': 'application/json' } : undefined,
       body: form || (corpo ? JSON.stringify(corpo) : undefined),
       signal: AbortSignal.timeout(tempo),
-    });
+    };
+    const url = `${hostShopee()}${caminho}?${q}`;
+    r = process.env.SHOPEE_PROXY_URL ? await viaProxy(url, op, process.env.SHOPEE_PROXY_URL) : await fetch(url, op);
+    texto = await r.text();
   } catch (e) {
-    throw new ErroShopee('', e.name === 'TimeoutError' ? 'sem resposta (tempo esgotado)' : e.message);
+    throw new ErroShopee('', e.name === 'TimeoutError' || e.name === 'AbortError' ? 'sem resposta (tempo esgotado)' : e.message);
   }
-  const texto = await r.text();
   let j;
   try { j = texto ? JSON.parse(texto) : {}; } catch { j = { error: `http_${r.status}`, message: texto.slice(0, 200) }; }
   if (j.error) throw new ErroShopee(j.error, j.message, r.status >= 500 ? 502 : 400);
   if (!r.ok) throw new ErroShopee(`http_${r.status}`, j.message || `HTTP ${r.status}`);
   return j;
+}
+
+// ---------------------------------------------------------------- túnel pelo servidor de IP fixo
+
+/**
+ * A Shopee só aceita chamadas de IPs cadastrados (IP Whitelist) e a Vercel não tem IP fixo. Com SHOPEE_PROXY_URL
+ * (http://usuario:senha@IP:porta, tinyproxy no VPS: docs/shopee-vps.md) a chamada abre um túnel CONNECT até a Shopee e o
+ * TLS vai de ponta a ponta: o servidor só repassa bytes cifrados, não vê a Partner Key nem os tokens.
+ * Devolve um Response, como o fetch.
+ */
+export async function viaProxy(url, { method = 'GET', headers = {}, body, signal } = {}, proxyUrl) {
+  const alvo = new URL(url);
+  const px = new URL(proxyUrl);
+  // FormData/Blob/texto → bytes + Content-Type (o multipart gera o boundary)
+  const pronto = body == null ? null : new Response(body);
+  const dados = pronto ? Buffer.from(await pronto.arrayBuffer()) : null;
+  const cab = { ...headers, Host: alvo.host, Connection: 'close' };
+  if (dados) {
+    if (!cab['Content-Type'] && pronto.headers.get('content-type')) cab['Content-Type'] = pronto.headers.get('content-type');
+    cab['Content-Length'] = String(dados.length);
+  }
+  const auth = px.username ? `Basic ${Buffer.from(`${decodeURIComponent(px.username)}:${decodeURIComponent(px.password)}`).toString('base64')}` : null;
+  const porta = alvo.port || 443;
+
+  return new Promise((resolve, reject) => {
+    let feito = false;
+    const falha = (e) => { if (!feito) { feito = true; reject(e); } };
+    const conexao = http.request({
+      host: px.hostname, port: px.port || 80, method: 'CONNECT', path: `${alvo.hostname}:${porta}`,
+      headers: { Host: `${alvo.hostname}:${porta}`, ...(auth ? { 'Proxy-Authorization': auth } : {}) },
+    });
+    const abortar = () => { const e = new Error('tempo esgotado'); e.name = 'TimeoutError'; conexao.destroy(e); falha(e); };
+    if (signal) { if (signal.aborted) return abortar(); signal.addEventListener('abort', abortar, { once: true }); }
+    conexao.on('error', (e) => falha(new Error(`servidor de IP fixo: ${e.message}`)));
+    conexao.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy();
+        return falha(new Error(`servidor de IP fixo recusou (HTTP ${res.statusCode}${res.statusCode === 407 ? ': usuário/senha' : ''})`));
+      }
+      const req = https.request({
+        host: alvo.hostname, port: porta, method, path: alvo.pathname + alvo.search, headers: cab,
+        createConnection: () => tls.connect({ socket, servername: alvo.hostname }),
+      }, (resp) => {
+        const partes = [];
+        resp.on('data', (c) => partes.push(c));
+        resp.on('error', falha);
+        resp.on('end', () => {
+          if (feito) return;
+          feito = true;
+          resolve(new Response(Buffer.concat(partes), { status: resp.statusCode }));
+        });
+      });
+      req.on('error', falha);
+      req.end(dados || undefined);
+    });
+    conexao.end();
+  });
 }
 
 // ---------------------------------------------------------------- autorização da loja

@@ -186,3 +186,23 @@ test('NF-e com intermediador: internet (indPres 2), indIntermed 1, CNPJ da Shope
   assert.throws(() => montarNota({ ...base, intermediador: { cnpj: '35635824000100', id: 'loja' } }), /CNPJ do intermediador/);
   assert.throws(() => montarNota({ ...base, modelo: 65, intermediador: { cnpj: CNPJ_SHOPEE, id: 'loja' } }), /só por NF-e/);
 });
+
+test('Shopee: com SHOPEE_PROXY_URL a chamada abre túnel CONNECT autenticado no servidor de IP fixo', async () => {
+  const http = await import('node:http');
+  const vistos = [];
+  const srv = http.createServer().on('connect', (req, cli) => {
+    vistos.push({ alvo: req.url, auth: req.headers['proxy-authorization'] });
+    cli.end('HTTP/1.1 407 Proxy Authentication Required\r\n\r\n');
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const antes = { ...process.env };
+  Object.assign(process.env, { SHOPEE_PARTNER_ID: '123', SHOPEE_PARTNER_KEY: 'k', SHOPEE_AMBIENTE: 'teste', SHOPEE_PROXY_URL: `http://erp:s%40nha@127.0.0.1:${srv.address().port}` });
+  try {
+    await assert.rejects(chamarShopee('/api/v2/shop/get_shop_info', { loja: { shop_id: 1, access_token: 'x' } }), /IP fixo recusou \(HTTP 407: usuário\/senha\)/);
+    assert.equal(vistos[0].alvo, 'openplatform.sandbox.test-stable.shopee.sg:443');
+    assert.equal(vistos[0].auth, 'Basic ' + Buffer.from('erp:s@nha').toString('base64'));
+  } finally {
+    for (const k of ['SHOPEE_PARTNER_ID', 'SHOPEE_PARTNER_KEY', 'SHOPEE_AMBIENTE', 'SHOPEE_PROXY_URL']) { if (k in antes) process.env[k] = antes[k]; else delete process.env[k]; }
+    srv.close();
+  }
+});

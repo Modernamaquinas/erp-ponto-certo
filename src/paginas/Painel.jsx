@@ -67,6 +67,15 @@ const BotaoPreVenda = () => (
   <a className="btn btn-pri btn-prevenda so-celular" href="#/prevenda">📱 Pré-venda</a>
 );
 
+/** Atalhos de venda acima do gráfico, uma cor para cada (verde = venda, azul = pré-venda, laranja = orçamento). */
+const AtalhosVenda = () => (
+  <nav className="atalhos-venda" aria-label="Atalhos de venda">
+    <a className="atalho-venda atalho-pdv" href="#/pdv"><span aria-hidden="true">⊕</span> Nova venda</a>
+    <a className="atalho-venda atalho-prevenda" href="#/prevenda"><span aria-hidden="true">📱</span> Pré-venda</a>
+    <a className="atalho-venda atalho-orcamento" href="#/orcamento"><span aria-hidden="true">✎</span> Orçamento</a>
+  </nav>
+);
+
 export default function Painel() {
   const perfil = usePerfil();
   const fin = podeFinanceiro(perfil);
@@ -121,6 +130,7 @@ export default function Painel() {
         </Aviso>
       )}
 
+      <AtalhosVenda />
       {meses?.length > 0 && <GraficoVendas meses={meses} />}
     </Pagina>
   );

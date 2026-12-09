@@ -518,3 +518,16 @@ button.cartao:hover { border-color: var(--marca); }
 
 /* Marketplaces — Shopee: NF-e do pedido (028) */
 .mk-nota { display: grid; gap: 4px; justify-items: start; font-size: 13px; }
+
+/* ---------------------------------------------------------------- painel: atalhos de venda (cores fixas, iguais no tema escuro) */
+.atalhos-venda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 8px; }
+.atalho-venda { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; padding: 0 16px;
+  border-radius: 12px; color: #fff; font-size: 1.15rem; font-weight: 700; text-decoration: none; box-shadow: var(--sombra);
+  transition: filter .15s, transform .05s; }
+.atalho-venda:hover { filter: brightness(1.1); }
+.atalho-venda:active { transform: translateY(1px); }
+.atalho-venda:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+.atalho-pdv { background: #1d7a46; }
+.atalho-prevenda { background: #24589c; }
+.atalho-orcamento { background: #b4540a; }
+@media (max-width: 860px) { .atalhos-venda { grid-template-columns: 1fr; } }

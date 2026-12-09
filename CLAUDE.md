@@ -118,3 +118,6 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   `upload_invoice_doc` (file_type 4) só em produção e 5 min após a autorização. `emitir_nfe` liga a emissão automática dos pedidos a enviar.
   A doc oficial (open.shopee.com) não abre para leitura automática: hosts/campos seguem o SDK QuoVadis86/shopee-sdk e o next_erp #1522 —
   validar no sandbox. Credenciais: `scripts/configurar-shopee.mjs`.
+  IP Whitelist obrigatório na Shopee e a Vercel não tem IP fixo: com `SHOPEE_PROXY_URL` as chamadas saem por um VPS (tinyproxy só
+  CONNECT para os hosts da Shopee, com senha; `viaProxy` em `shopee.js`, TLS de ponta a ponta). Instalação no VPS:
+  `curl -fsSL https://erp-ponto-certo.vercel.app/vps/shopee.sh | bash` (`public/vps/shopee.sh`), que imprime o IP e a linha do `.env`.
