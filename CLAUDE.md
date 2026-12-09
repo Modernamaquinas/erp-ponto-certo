@@ -6,6 +6,8 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
 - `src/` React (Vite), uma página por arquivo em `src/paginas/`, componentes em `src/componentes/ui.jsx`,
   rotas por hash em `src/lib/contexto.js`. Acesso a dados direto pelo supabase-js (RLS protege).
 - `api/` funções Vercel: `cobrancas.js` (Asaas), `asaas-webhook.js`, `usuarios.js`; regras em `api/_lib/`.
+  Asaas escondido das telas desde dez/2026 (`ASAAS_ATIVO = false` em `src/lib/contexto.js`: menu, cartão do painel, botões e filtro em
+  Contas a Receber, dados do Asaas no cliente). O código, a rota `/cobrancas` e o banco continuam; `true` religa.
 - `supabase/migrations/`: `001_schema.sql` (tabelas, funções de baixa, views; roda também no PGlite) e
   `002_seguranca.sql` (perfis/papéis admin|financeiro|vendedor, RLS; depende do schema `auth` do Supabase);
   `003_cartoes.sql` (TEF/taxas/recebíveis, roda no PGlite) + `004_cartoes_seguranca.sql` (RLS dele).
@@ -58,6 +60,9 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   (indPres 4) e a SEFAZ exige destinatário com CPF/CNPJ (787) e endereço (788)** — por isso venda com frete exige cliente
   cadastrado (testado em homologação). Endereço digitado sem frete vai só em infCpl ("ENTREGA: ..."). NF-e pelo PDV vale
   para qualquer operador (a emissão avulsa em Notas Fiscais continua só admin/financeiro).
+- Envio ao cliente pelo WhatsApp no fim da venda e do orçamento (`componentes/EnviarWhatsApp.jsx`, 030/031): orçamento (itens/total), nota
+  (links abaixo; NFC-e manda o DANFE e a chave) e PIX (chave da loja em `empresa.pix_chave`, só admin grava, + "copia e cola" com o valor:
+  BR Code estático em `src/lib/pix.js`). Cliente com celular no cadastro = só o botão; sem = campo. Texto em `src/lib/whatsapp.js`.
 - NF-e concluída no PDV: "Salvar PDF/XML" (`salvarArquivoNota`) e "Enviar por WhatsApp" (wa.me com links públicos assinados
   `GET /api/fiscal?arquivo=danfe|xml&id&exp&sig`, HMAC em `api/_lib/fiscal/link.js`, 60 dias). Segredo: `LINK_NOTA_SEGREDO` ou, sem ele,
   derivado de `SUPABASE_SERVICE_ROLE_KEY` — trocar essa chave invalida os links já enviados.

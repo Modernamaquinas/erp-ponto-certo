@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase, api, ou } from '../lib/supabase.js';
 import { moeda, data, hoje, somarDias, normalizaBusca, documento } from '../lib/formato.js';
-import { usePerfil, navegar } from '../lib/contexto.js';
+import { usePerfil, navegar, ASAAS_ATIVO } from '../lib/contexto.js';
 import ComprovantesCrediario from '../componentes/ComprovantesCrediario.jsx';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Etiqueta, Aviso, Detalhes, useConsulta, useAtrasado, useSelecao, useAvisar } from '../componentes/ui.jsx';
 
@@ -62,13 +62,15 @@ export default function Receber({ params }) {
   const recarregar = () => { sel.limpar(); lista.recarregar(); totais.recarregar(); };
 
   return (
-    <Pagina titulo="Contas a Receber" subtitulo="Crediário importado do DirectControl e cobrança pelo Asaas"
+    <Pagina titulo="Contas a Receber" subtitulo={ASAAS_ATIVO ? 'Crediário importado do DirectControl e cobrança pelo Asaas' : 'Crediário importado do DirectControl'}
       acoes={<>
+        {ASAAS_ATIVO && <>
         <button type="button" className="btn btn-sec" onClick={() => setLote(true)}>Fechamento do crediário</button>
         <button type="button" className="btn btn-sec" disabled={!selecionados.length || clientesSel.size !== 1 || !soAbertos} onClick={() => setGerar(true)}
           title={clientesSel.size > 1 ? 'Selecione títulos de um único cliente' : undefined}>
           Gerar cobrança{selecionados.length ? ` (${selecionados.length})` : ''}
         </button>
+        </>}
         <button type="button" className="btn btn-sec" disabled={!comPagamento || clientesSel.size !== 1} onClick={() => setImprimir(true)}
           title="Marque títulos pagos (ou pagos em parte) de um cliente">🖨 Comprovantes</button>
         <button type="button" className="btn btn-pri" disabled={!selecionados.length || clientesSel.size !== 1 || !soAbertos}
@@ -91,7 +93,7 @@ export default function Receber({ params }) {
         </Campo>
         <Campo rotulo="Vencimento de"><input type="date" value={f.de} onChange={mudar('de')} /></Campo>
         <Campo rotulo="até"><input type="date" value={f.ate} onChange={mudar('ate')} /></Campo>
-        <label className="check"><input type="checkbox" checked={f.semCobranca} onChange={mudar('semCobranca')} /> Só sem cobrança</label>
+        {ASAAS_ATIVO && <label className="check"><input type="checkbox" checked={f.semCobranca} onChange={mudar('semCobranca')} /> Só sem cobrança</label>}
         {f.cliente && <button type="button" className="btn btn-sec btn-peq" onClick={() => setF((x) => ({ ...x, cliente: '' }))}>Cliente {f.cliente} ×</button>}
       </Filtros>
 

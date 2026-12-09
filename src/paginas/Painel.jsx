@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
 import { moeda, dataHora } from '../lib/formato.js';
 import { Pagina, Cartao, Aviso, useConsulta } from '../componentes/ui.jsx';
-import { navegar, usePerfil, podeFinanceiro } from '../lib/contexto.js';
+import { navegar, usePerfil, podeFinanceiro, ASAAS_ATIVO } from '../lib/contexto.js';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const rotuloMes = (iso) => `${MESES[Number(iso.slice(5, 7)) - 1]}/${iso.slice(2, 4)}`;
@@ -130,8 +130,8 @@ export default function Painel() {
           <Cartao rotulo="Crediário em aberto" valor={moeda(r.receber_aberto)} detalhe={`${r.clientes_devendo} clientes`} onClick={() => navegar('/receber')} />
           <Cartao rotulo="Crediário atrasado" valor={moeda(r.receber_atrasado)} tipo={Number(r.receber_atrasado) > 0 ? 'alerta' : undefined}
             onClick={() => navegar('/receber?situacao=atrasado')} />
-          <Cartao rotulo="Cobranças Asaas pendentes" valor={moeda(r.cobrancas_pendentes)} detalhe={`Recebido no mês: ${moeda(r.cobrancas_pagas_mes)}`}
-            onClick={() => navegar('/cobrancas')} />
+          {ASAAS_ATIVO && <Cartao rotulo="Cobranças Asaas pendentes" valor={moeda(r.cobrancas_pendentes)} detalhe={`Recebido no mês: ${moeda(r.cobrancas_pagas_mes)}`}
+            onClick={() => navegar('/cobrancas')} />}
           <Cartao rotulo="A pagar (7 dias)" valor={moeda(r.pagar_7_dias)}
             detalhe={Number(r.pagar_atrasado) > 0 ? `Atrasado: ${moeda(r.pagar_atrasado)}` : null}
             tipo={Number(r.pagar_atrasado) > 0 ? 'alerta' : undefined} onClick={() => navegar('/pagar')} />

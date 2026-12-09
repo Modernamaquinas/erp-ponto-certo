@@ -23,4 +23,7 @@ export function useRota() {
 // ---------------------------------------------------------------- usuário logado
 export const PerfilCtx = createContext(null);
 export const usePerfil = () => useContext(PerfilCtx);
+/** Cobrança pelo Asaas (boleto/PIX): desligada por decisão da loja (dez/2026). true = volta o menu, os botões e o cartão. */
+export const ASAAS_ATIVO = false;
+
 export const podeFinanceiro = (p) => Boolean(p && ['admin', 'financeiro'].includes(p.papel));

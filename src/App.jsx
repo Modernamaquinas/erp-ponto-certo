@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, veioDeRecuperacao } from './lib/supabase.js';
-import { useRota, PerfilCtx, podeFinanceiro } from './lib/contexto.js';
+import { useRota, PerfilCtx, podeFinanceiro, ASAAS_ATIVO } from './lib/contexto.js';
 import { Aviso } from './componentes/ui.jsx';
 import Login, { NovaSenha } from './paginas/Login.jsx';
 import Painel from './paginas/Painel.jsx';
@@ -33,7 +33,7 @@ const MENU = [
   { grupo: 'Geral', itens: [{ rota: '/', rotulo: 'Painel', icone: '◧' }] },
   { grupo: 'Financeiro', fin: true, itens: [
     { rota: '/receber', rotulo: 'Contas a Receber', icone: '↓' },
-    { rota: '/cobrancas', rotulo: 'Cobranças Asaas', icone: '◎' },
+    { rota: '/cobrancas', rotulo: 'Cobranças Asaas', icone: '◎', asaas: true },
     { rota: '/pagar', rotulo: 'Contas a Pagar', icone: '↑' },
     { rota: '/caixa', rotulo: 'Caixa', icone: '▤' },
     { rota: '/cartoes', rotulo: 'Cartões e PIX', icone: '▭' },
@@ -150,7 +150,7 @@ export default function App() {
             {MENU.filter((g) => (!g.fin || podeFinanceiro(perfil)) && (!g.admin || perfil.papel === 'admin')).map((g) => (
               <div key={g.grupo} className="menu-grupo">
                 <span className="menu-titulo">{g.grupo}</span>
-                {g.itens.filter((i) => !i.fin || podeFinanceiro(perfil)).map((i) => (
+                {g.itens.filter((i) => (!i.fin || podeFinanceiro(perfil)) && (!i.asaas || ASAAS_ATIVO)).map((i) => (
                   <a key={i.rota} href={`#${i.rota}`} className={`menu-item${ativo(i.rota) ? ' ativo' : ''}`}>
                     <span className="menu-icone" aria-hidden="true">{i.icone}</span>{i.rotulo}
                   </a>

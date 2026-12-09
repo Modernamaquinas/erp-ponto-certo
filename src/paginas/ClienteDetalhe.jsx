@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
 import { moeda, data, documento, telefone } from '../lib/formato.js';
-import { usePerfil, podeFinanceiro, navegar } from '../lib/contexto.js';
+import { usePerfil, podeFinanceiro, navegar, ASAAS_ATIVO } from '../lib/contexto.js';
 import { STATUS_ORC } from './Orcamentos.jsx';
 import { Pagina, Campo, Tabela, Detalhes, Aviso, Etiqueta, useConsulta, useAvisar } from '../componentes/ui.jsx';
 import { situacaoTitulo } from './Receber.jsx';
@@ -96,10 +96,10 @@ export default function ClienteDetalhe({ id }) {
                   ['Cobrança automática', c.cobranca_ativa ? 'Ativa' : 'Desativada (fica fora do fechamento em lote)'],
                   ['Celular p/ cobrança', telefone(c.celular_cobranca) || (c.celular ? `${telefone(c.celular)} (do cadastro)` : '—')],
                   ['E-mail p/ cobrança', c.email_cobranca || (c.email ? `${c.email} (do cadastro)` : '—')],
-                  ['Cliente no Asaas', c.asaas_customer_id || 'Ainda não criado'],
+                  ...(ASAAS_ATIVO ? [['Cliente no Asaas', c.asaas_customer_id || 'Ainda não criado']] : []),
                   ['Observação', c.obs_cobranca],
                 ]} />
-                {!c.cpf_cnpj && <Aviso tipo="alerta">Sem CPF/CNPJ: o Asaas não aceita gerar cobrança. Cadastre no DirectControl.</Aviso>}
+                {ASAAS_ATIVO && !c.cpf_cnpj && <Aviso tipo="alerta">Sem CPF/CNPJ: o Asaas não aceita gerar cobrança. Cadastre no DirectControl.</Aviso>}
                 <button type="button" className="btn btn-sec" onClick={() => setEdicao({
                   email_cobranca: c.email_cobranca || '', celular_cobranca: c.celular_cobranca || '', cobranca_ativa: c.cobranca_ativa, obs_cobranca: c.obs_cobranca || '' })}>
                   Editar dados de cobrança
