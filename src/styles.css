@@ -537,3 +537,6 @@ button.cartao:hover { border-color: var(--marca); }
 .pdv-zap-titulo { font-size: 14px; }
 .pdv-zap-opcoes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .pdv-zap-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+
+/* ---------------------------------------------------------------- PDV orçamento: validade e observação na mesma linha (botão de salvar mais para cima) */
+.pdv-orc-linha { display: grid; grid-template-columns: minmax(130px, 150px) 1fr; gap: 8px; }

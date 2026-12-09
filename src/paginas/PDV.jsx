@@ -246,8 +246,10 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
           )}
           {tipoOrc === 'consignado' && <p className="texto-fraco">O estoque sai agora e o registro fica na ficha do cliente. No acerto (Orçamentos → Acertar), informe o que ele ficou: vira venda e o resto volta ao estoque.</p>}
           {tipoOrc === 'reserva' && <p className="texto-fraco">Os itens saem do estoque disponível até a venda ou até liberar a reserva.</p>}
-          <Campo rotulo={{ consignado: 'Acerto até', reserva: 'Reservado até' }[tipoOrc] || 'Validade'}><input type="date" value={orc.validade} onChange={(e) => setOrc({ ...orc, validade: e.target.value })} /></Campo>
-          <Campo rotulo="Observação" largo><textarea rows={3} value={orc.observacao} onChange={(e) => setOrc({ ...orc, observacao: e.target.value })} /></Campo>
+          <div className="pdv-orc-linha">
+            <Campo rotulo={{ consignado: 'Acerto até', reserva: 'Reservado até' }[tipoOrc] || 'Validade'}><input type="date" value={orc.validade} onChange={(e) => setOrc({ ...orc, validade: e.target.value })} /></Campo>
+            <Campo rotulo="Observação"><input value={orc.observacao} maxLength={500} placeholder="opcional" onChange={(e) => setOrc({ ...orc, observacao: e.target.value })} /></Campo>
+          </div>
         </>}
         <div className="pdv-totais">
           <div><span>Itens</span><strong>{itens.length}</strong></div>
