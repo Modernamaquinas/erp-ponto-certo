@@ -67,6 +67,20 @@ const BotaoPreVenda = () => (
   <a className="btn btn-pri btn-prevenda so-celular" href="#/prevenda">📱 Pré-venda</a>
 );
 
+/**
+ * Faturamento bruto do mês nos marketplaces (total dos pedidos pagos, sem descontar tarifas e envio; esses custos ficam
+ * no Painel financeiro). Agregado no banco: a API devolve no máximo 1000 linhas. RLS: só admin/financeiro leem.
+ */
+async function faturamentoCanais() {
+  const agora = new Date();
+  const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1).toISOString();
+  const { data } = await supabase.from('marketplace_pedidos').select('canal, total.sum(), pedido_id.count()')
+    .gte('data', inicioMes).not('status', 'in', '(cancelled,unpaid)').is('estornado_em', null).then(ou);
+  const por = Object.fromEntries((data || []).map((l) => [l.canal, { total: Number(l.sum || 0), qtd: Number(l.count || 0) }]));
+  const vazio = { total: 0, qtd: 0 };
+  return { ml: por.mercadolivre || vazio, shopee: por.shopee || vazio };
+}
+
 /** Atalhos de venda acima do gráfico, uma cor para cada (verde = venda, azul = pré-venda, laranja = orçamento). */
 const AtalhosVenda = () => (
   <nav className="atalhos-venda" aria-label="Atalhos de venda">
@@ -80,12 +94,13 @@ export default function Painel() {
   const perfil = usePerfil();
   const fin = podeFinanceiro(perfil);
   const { dados, erro } = useConsulta(async () => {
-    const [{ data: resumo }, { data: meses }] = await Promise.all([
+    const [{ data: resumo }, { data: meses }, canais] = await Promise.all([
       supabase.rpc('resumo_painel').then(ou),
       supabase.rpc('vendas_por_mes', { p_meses: 12 }).then(ou),
+      fin ? faturamentoCanais().catch(() => null) : null, // falha aqui não derruba o painel
     ]);
-    return { dados: { r: resumo, meses } };
-  }, []);
+    return { dados: { r: resumo, meses, canais } };
+  }, [fin]);
 
   if (erro) return <Pagina titulo="Painel"><BotaoPreVenda /><Aviso tipo="erro">{erro}</Aviso></Pagina>;
   if (!dados) return <Pagina titulo="Painel"><BotaoPreVenda /><p>Carregando…</p></Pagina>;
@@ -120,6 +135,12 @@ export default function Painel() {
           <Cartao rotulo="A pagar (7 dias)" valor={moeda(r.pagar_7_dias)}
             detalhe={Number(r.pagar_atrasado) > 0 ? `Atrasado: ${moeda(r.pagar_atrasado)}` : null}
             tipo={Number(r.pagar_atrasado) > 0 ? 'alerta' : undefined} onClick={() => navegar('/pagar')} />
+          {dados.canais && <>
+            <Cartao rotulo="Mercado Livre no mês (bruto)" valor={moeda(dados.canais.ml.total)} detalhe={`${dados.canais.ml.qtd} pedidos`}
+              onClick={() => navegar('/marketplaces?aba=ml_pedidos')} />
+            <Cartao rotulo="Shopee no mês (bruto)" valor={moeda(dados.canais.shopee.total)} detalhe={`${dados.canais.shopee.qtd} pedidos`}
+              onClick={() => navegar('/marketplaces?aba=shopee_pedidos')} />
+          </>}
         </>}
       </div>
 
