@@ -5,6 +5,7 @@ import { iniciarLeitor } from '../lib/camera.js';
 import { Pagina, Campo, Aviso, Etiqueta, Modal, useConsulta, useAtrasado, useAvisar } from '../componentes/ui.jsx';
 import { Desbloqueio } from './PDV.jsx';
 import { Miniatura } from '../componentes/Foto.jsx';
+import Reconhecer from '../componentes/Reconhecer.jsx';
 
 // Pré-venda pelo celular: o vendedor atende, lê os códigos de barras pela câmera e manda para o caixa com o nome
 // do cliente. O caixa abre a pré-venda no PDV (botão "Pré-vendas") e recebe; só lá a venda é gravada e a NFC-e emitida.
@@ -31,6 +32,7 @@ function Atendimento({ op }) {
   const avisar = useAvisar();
   const [r, setR] = useState(lerRascunho);
   const [lendo, setLendo] = useState(false);
+  const [reconhecendo, setReconhecendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(null);
   const [verAbertas, setVerAbertas] = useState(false);
@@ -92,7 +94,9 @@ function Atendimento({ op }) {
 
       <div className="pv-acoes">
         <button type="button" className="btn btn-pri pv-grande" onClick={() => setLendo(true)}>📷 Ler código de barras</button>
+        <button type="button" className="btn btn-sec pv-grande" onClick={() => setReconhecendo(true)}>🔍 Reconhecer produto pela foto</button>
       </div>
+      {reconhecendo && <Reconhecer aoEscolher={(p) => adicionar(p)} aoFechar={() => setReconhecendo(false)} />}
       <BuscaManual aoEscolher={(p) => adicionar(p)} aoCodigo={porCodigo} />
 
       {itens.length === 0 ? <Aviso>Leia o código de barras dos produtos ou procure pelo nome.</Aviso> : (

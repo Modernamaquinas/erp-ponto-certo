@@ -146,6 +146,105 @@ export default function Foto({ tabela, id, caminho, podeEditar, aoMudar, rotulo 
   );
 }
 
+/**
+ * Fotos do produto (várias, tabela produto_fotos). A principal fica também em produtos.foto (miniaturas do PDV).
+ * Cada foto salva já ganha o vetor do reconhecimento pela câmera (src/lib/reconhecimento.js).
+ */
+export function FotosProduto({ produto, podeEditar, aoMudar }) {
+  const avisar = useAvisar();
+  const [webcam, setWebcam] = useState(false);
+  const [ampliada, setAmpliada] = useState(null);
+  const [status, setStatus] = useState('');
+  const arquivo = useRef(null);
+  const fotos = useConsulta(async () => {
+    const r = ou(await supabase.from('produto_fotos').select('id, caminho, modelo').eq('produto_id', produto.id).order('id')).data;
+    if (!r.length) return { dados: [] };
+    const { data } = ou(await supabase.storage.from(BUCKET).createSignedUrls(r.map((f) => f.caminho), 3600));
+    return { dados: r.map((f) => ({ ...f, url: data.find((d) => d.path === f.caminho)?.signedUrl })) };
+  }, [produto.id]);
+  const lista = fotos.dados || [];
+
+  async function gravar(blob) {
+    setStatus('Enviando…');
+    try {
+      const caminho = `produtos/${produto.id}-${Date.now()}.jpg`;
+      ou(await supabase.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg' }));
+      const linha = ou(await supabase.from('produto_fotos').insert({ produto_id: produto.id, caminho }).select('id').single()).data;
+      if (!produto.foto) ou(await supabase.from('produtos').update({ foto: caminho }).eq('id', produto.id));
+      setStatus('Preparando o reconhecimento…');
+      const { indexarFoto } = await import('../lib/reconhecimento.js');
+      await indexarFoto(linha.id, blob, (p) => setStatus(`Baixando o modelo de reconhecimento (só na 1ª vez): ${p}%`))
+        .catch((e) => avisar(`Foto salva, mas sem reconhecimento: ${e.message}`, 'erro'));
+      avisar('Foto salva.');
+      fotos.recarregar();
+      aoMudar();
+    } catch (e) {
+      avisar(e.message, 'erro');
+    } finally {
+      setStatus('');
+    }
+  }
+
+  async function principal(f) {
+    try { ou(await supabase.from('produtos').update({ foto: f.caminho }).eq('id', produto.id)); aoMudar(); } catch (e) { avisar(e.message, 'erro'); }
+  }
+
+  async function remover(f) {
+    if (!window.confirm('Remover esta foto?')) return;
+    try {
+      ou(await supabase.from('produto_fotos').delete().eq('id', f.id));
+      if (produto.foto === f.caminho) {
+        const outra = lista.find((x) => x.id !== f.id);
+        ou(await supabase.from('produtos').update({ foto: outra?.caminho || null }).eq('id', produto.id));
+      }
+      await supabase.storage.from(BUCKET).remove([f.caminho]);
+      fotos.recarregar();
+      aoMudar();
+    } catch (e) {
+      avisar(e.message, 'erro');
+    }
+  }
+
+  async function escolheu(e) {
+    const arqs = [...(e.target.files || [])];
+    e.target.value = '';
+    for (const f of arqs) {
+      try { await gravar(await reduzirArquivo(f)); } catch (erro) { avisar(erro.message, 'erro'); }
+    }
+  }
+
+  if (!lista.length && !podeEditar) return null;
+  return (
+    <div className="foto-cadastro">
+      {lista.length === 0 && <div className="foto-quadro"><span>{fotos.carregando ? 'Carregando…' : 'Sem foto'}</span></div>}
+      {lista.map((f) => (
+        <div key={f.id} className={`foto-galeria-item${produto.foto === f.caminho ? ' principal' : ''}`}>
+          <button type="button" className="foto-img" onClick={() => setAmpliada(f)} title="Ampliar">{f.url && <img src={f.url} alt="" />}</button>
+          {podeEditar && (
+            <div className="foto-galeria-acoes">
+              {produto.foto === f.caminho ? <span title="Foto principal (aparece no PDV)">★</span>
+                : <button type="button" className="btn-icone" title="Usar como principal" onClick={() => principal(f)}>☆</button>}
+              {!f.modelo && <span className="texto-fraco" title="Sem reconhecimento: use 'Indexar fotos' em Produtos">sem índice</span>}
+              <button type="button" className="btn-icone" title="Remover" onClick={() => remover(f)}>×</button>
+            </div>
+          )}
+        </div>
+      ))}
+      {podeEditar && (
+        <div className="foto-acoes">
+          <button type="button" className="btn btn-sec btn-peq" disabled={!!status} onClick={() => setWebcam(true)}>📷 Webcam</button>
+          <button type="button" className="btn btn-sec btn-peq" disabled={!!status} onClick={() => arquivo.current.click()}>Arquivo…</button>
+          {status ? <span className="texto-fraco">{status}</span>
+            : <span className="texto-fraco">Para o reconhecimento: 2 a 4 fotos de ângulos diferentes, com a câmera do caixa.</span>}
+          <input ref={arquivo} type="file" accept="image/*" multiple hidden onChange={escolheu} />
+        </div>
+      )}
+      {webcam && <Webcam titulo={produto.nome} aoFechar={() => setWebcam(false)} aoCapturar={(b) => { setWebcam(false); gravar(b); }} />}
+      {ampliada && <Modal aberto largo titulo={produto.nome} aoFechar={() => setAmpliada(null)}><img className="foto-ampliada" src={ampliada.url} alt="" /></Modal>}
+    </div>
+  );
+}
+
 function Webcam({ titulo, aoFechar, aoCapturar }) {
   const video = useRef(null);
   const [cameras, setCameras] = useState([]);

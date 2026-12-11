@@ -555,3 +555,24 @@ button.cartao:hover { border-color: var(--marca); }
 .foto-mini { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--borda); vertical-align: middle; margin-right: 8px; background: var(--fundo); }
 .foto-mini-btn { all: unset; cursor: zoom-in; display: inline-block; vertical-align: middle; }
 .foto-mini-btn .foto-mini { margin-right: 8px; }
+
+/* ---------------------------------------------------------------- Reconhecimento pela câmera: galeria de fotos do produto, janela de reconhecer, tela de cobertura */
+.foto-galeria-item { position: relative; width: 120px; }
+.foto-galeria-item .foto-img { display: block; width: 120px; height: 120px; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; background: var(--fundo); }
+.foto-galeria-item.principal .foto-img { border: 2px solid var(--marca); }
+.foto-galeria-acoes { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 28px; }
+.foto-galeria-acoes .btn-icone { font-size: 18px; padding: 2px 6px; }
+.foto-galeria-acoes .texto-fraco { margin: 0; font-size: 11px; }
+.pdv-reconhecer { margin-top: 6px; }
+.rec-grade { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 760px) { .rec-grade { grid-template-columns: 1fr; } }
+.rec-grade .foto-video { cursor: pointer; }
+.rec-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rec-lista button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px; border: 1px solid var(--borda);
+  border-radius: 8px; background: var(--superficie); color: inherit; cursor: pointer; }
+.rec-lista button:hover { background: var(--superficie-2); }
+.rec-lista .foto-mini { width: 56px; height: 56px; margin: 0; }
+.rec-num { font-weight: 700; color: var(--texto-3); width: 14px; }
+.rec-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.filtros-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.filtros-linha select { height: 36px; border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); color: inherit; padding: 0 8px; }

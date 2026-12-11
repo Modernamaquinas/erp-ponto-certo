@@ -6,6 +6,7 @@ import { imprimirNota, imprimirHtml, acaoAposEmitir, salvarArquivoNota } from '.
 import { htmlComprovante, htmlOrcamento } from '../lib/documentos.js';
 import { Pagina, Campo, Tabela, Modal, Aviso, Etiqueta, useAvisar } from '../componentes/ui.jsx';
 import { Miniatura } from '../componentes/Foto.jsx';
+import Reconhecer from '../componentes/Reconhecer.jsx';
 import { BuscaCliente } from './NotasFiscais.jsx';
 import { PreVendasAbertas } from './PreVenda.jsx';
 import EnviarWhatsApp from '../componentes/EnviarWhatsApp.jsx';
@@ -86,6 +87,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
   // venda de um consignado/reserva: só os itens separados, até a quantidade separada; o resto volta ao estoque
   const [acerto, setAcerto] = useState(null); // { id, tipo, cliente }
   const [devolvendo, setDevolvendo] = useState(false);
+  const [reconhecendo, setReconhecendo] = useState(false);
   const busca = useRef(null);
   const carregarId = orcamentoId || editarId;
 
@@ -200,6 +202,9 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
               placeholder={acerto ? 'Acerto: só os itens separados (ajuste as quantidades abaixo)' : undefined}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (sugestoes.length === 1) adicionar(sugestoes[0], sugestoes[0].qtd); else pesquisar(termo, true).catch((x) => avisar(x.message, 'erro')); } }} />
           </Campo>
+          {!acerto && <button type="button" className="btn btn-sec pdv-reconhecer" title="Reconhecer o produto pela câmera, comparando com as fotos cadastradas"
+            onClick={() => setReconhecendo(true)}>📷 Reconhecer pela câmera</button>}
+          {reconhecendo && <Reconhecer aoEscolher={(p) => adicionar(p)} aoFechar={() => { setReconhecendo(false); busca.current?.focus(); }} />}
           {sugestoes.length > 0 && (
             <ul className="lista-escolha">
               {sugestoes.map((p) => (

@@ -126,3 +126,10 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   IP Whitelist obrigatório na Shopee e a Vercel não tem IP fixo: com `SHOPEE_PROXY_URL` as chamadas saem por um VPS (tinyproxy só
   CONNECT para os hosts da Shopee, com senha; `viaProxy` em `shopee.js`, TLS de ponta a ponta). Instalação no VPS:
   `curl -fsSL https://erp-ponto-certo.vercel.app/vps/shopee.sh | bash` (`public/vps/shopee.sh`), que imprime o IP e a linha do `.env`.
+- Fotos (032–035): bucket privado `fotos` do Supabase Storage (`src/componentes/Foto.jsx`). Cliente: uma foto (`clientes.foto`). Produto:
+  várias em `produto_fotos`, a principal também em `produtos.foto` (miniaturas no PDV/pré-venda). Webcam ou arquivo, reduzidas a 1280 px JPEG.
+  **Reconhecimento pela câmera** (teste, dez/2026): ao salvar, o navegador calcula o vetor da foto com DINOv2-small (`src/lib/reconhecimento.js`,
+  transformers.js carregado sob demanda; modelo ~24 MB do Hugging Face, cacheado no navegador) em `produto_fotos.embedding` (pgvector 384,
+  cosseno); o botão "Reconhecer pela câmera" (PDV e pré-venda, `componentes/Reconhecer.jsx`) chama `reconhecer_produto` e mostra os 5 mais
+  parecidos para o operador escolher (nunca adiciona sozinho). Trocar o modelo exige reindexar todas as fotos (`produto_fotos.modelo`).
+  Produtos → "Fotos e reconhecimento" (`FotosReconhecimento.jsx`): cobertura, indexar fotos sem vetor e fila dos mais vendidos sem foto.

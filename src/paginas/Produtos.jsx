@@ -3,7 +3,8 @@ import { supabase, ou } from '../lib/supabase.js';
 import { moeda, numero, data, filtrarBusca } from '../lib/formato.js';
 import { usePerfil, podeFinanceiro, navegar } from '../lib/contexto.js';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Detalhes, Etiqueta, useConsulta, useAtrasado } from '../componentes/ui.jsx';
-import Foto from '../componentes/Foto.jsx';
+import { FotosProduto } from '../componentes/Foto.jsx';
+import FotosReconhecimento from '../componentes/FotosReconhecimento.jsx';
 import EditarCadastro from '../componentes/EditarCadastro.jsx';
 
 const POR_PAGINA = 50;
@@ -16,6 +17,7 @@ export default function Produtos({ params = {} }) {
   const [pagina, setPagina] = useState(1);
   const [aberto, setAberto] = useState(params.id ? { id: Number(params.id) } : null); // ?id= abre o produto (links dos relatórios)
   const busca = useAtrasado(termo);
+  const [verFotos, setVerFotos] = useState(false);
 
   const grupos = useConsulta(async () => ({ dados: ou(await supabase.from('grupos_produto').select('id, nome').order('nome')).data }), []);
   const lista = useConsulta(async () => {
@@ -33,7 +35,8 @@ export default function Produtos({ params = {} }) {
   }, [busca, filtro, grupo, pagina]);
 
   return (
-    <Pagina titulo="Produtos e Preços" subtitulo="Clique no produto para ver e editar o cadastro">
+    <Pagina titulo="Produtos e Preços" subtitulo="Clique no produto para ver e editar o cadastro"
+      acoes={verCusto && <button type="button" className="btn btn-sec" onClick={() => setVerFotos(true)}>📷 Fotos e reconhecimento</button>}>
       <Filtros>
         <Campo rotulo="Buscar (partes do nome, referência, marca ou código de barras)" largo>
           <input type="search" autoFocus value={termo} onChange={(e) => { setPagina(1); setTermo(e.target.value); }} placeholder="Ex.: abrac nylon 200" />
@@ -65,6 +68,7 @@ export default function Produtos({ params = {} }) {
           { titulo: 'Preço', alinhar: 'dir', render: (p) => <strong>{moeda(p.preco_venda)}</strong> },
         ]} />
       <Paginacao pagina={pagina} total={lista.total} porPagina={POR_PAGINA} aoMudar={setPagina} />
+      {verFotos && <FotosReconhecimento aoFechar={() => setVerFotos(false)} aoAbrir={(id) => setAberto({ id })} />}
       {aberto && <DetalheProduto id={aberto.id} verCusto={verCusto} aoFechar={() => setAberto(null)} aoAlterar={lista.recarregar} />}
     </Pagina>
   );
@@ -91,7 +95,7 @@ function DetalheProduto({ id, verCusto, aoFechar, aoAlterar }) {
       </>}>
       {editando && p && <EditarProduto p={p} aoFechar={() => setEditando(false)} aoSalvar={() => { setEditando(false); aoAlterar(); }} />}
       {!p ? <p>Carregando…</p> : <>
-        <Foto tabela="produtos" id={p.id} caminho={p.foto} podeEditar={verCusto} rotulo={p.nome} aoMudar={() => d.recarregar()} />
+        <FotosProduto produto={p} podeEditar={verCusto} aoMudar={() => { d.recarregar(); aoAlterar(); }} />
         <Detalhes itens={[
           ['Código', p.id], ['Código de barras', p.codigo_barras], ['Referência', p.referencia], ['Marca', p.marca], ['Unidade', p.unidade],
           ['Grupo', [p.grupos_produto?.nome, p.subgrupos_produto?.nome].filter(Boolean).join(' › ')],
