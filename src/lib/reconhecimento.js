@@ -53,6 +53,17 @@ export async function indexarFoto(fotoId, blob, aoProgresso) {
   ou(await supabase.from('produto_fotos').update({ embedding: textoVetor(v), modelo: MODELO }).eq('id', fotoId));
 }
 
+/** Vários recortes (<canvas>) da mesma imagem: as sugestões de cada um, na mesma ordem. aoAvancar(feitos) a cada recorte. */
+export async function reconhecerRecortes(recortes, limite = 3, aoAvancar) {
+  const r = [];
+  for (let k = 0; k < recortes.length; k++) {
+    const v = await vetorDaImagem(recortes[k]);
+    r.push(ou(await supabase.rpc('reconhecer_produto', { consulta: textoVetor(v), limite })).data);
+    aoAvancar?.(k + 1);
+  }
+  return r;
+}
+
 /** Os produtos mais parecidos com a imagem. */
 export async function reconhecer(origem, limite = 5) {
   const v = await vetorDaImagem(origem);

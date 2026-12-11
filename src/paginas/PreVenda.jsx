@@ -96,7 +96,7 @@ function Atendimento({ op }) {
         <button type="button" className="btn btn-pri pv-grande" onClick={() => setLendo(true)}>📷 Ler código de barras</button>
         <button type="button" className="btn btn-sec pv-grande" onClick={() => setReconhecendo(true)}>🔍 Reconhecer produto pela foto</button>
       </div>
-      {reconhecendo && <Reconhecer aoEscolher={(p) => adicionar(p)} aoFechar={() => setReconhecendo(false)} />}
+      {reconhecendo && <Reconhecer aoEscolher={(p, n = 1) => adicionar(p, n)} aoFechar={() => setReconhecendo(false)} />}
       <BuscaManual aoEscolher={(p) => adicionar(p)} aoCodigo={porCodigo} />
 
       {itens.length === 0 ? <Aviso>Leia o código de barras dos produtos ou procure pelo nome.</Aviso> : (

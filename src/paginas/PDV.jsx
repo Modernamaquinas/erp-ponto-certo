@@ -204,7 +204,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
           </Campo>
           {!acerto && <button type="button" className="btn btn-sec pdv-reconhecer" title="Reconhecer o produto pela câmera, comparando com as fotos cadastradas"
             onClick={() => setReconhecendo(true)}>📷 Reconhecer pela câmera</button>}
-          {reconhecendo && <Reconhecer aoEscolher={(p) => adicionar(p)} aoFechar={() => { setReconhecendo(false); busca.current?.focus(); }} />}
+          {reconhecendo && <Reconhecer aoEscolher={(p, n = 1) => adicionar(p, String(n))} aoFechar={() => { setReconhecendo(false); busca.current?.focus(); }} />}
           {sugestoes.length > 0 && (
             <ul className="lista-escolha">
               {sugestoes.map((p) => (
