@@ -27,3 +27,21 @@ export function vigiarVersaoNova() {
   window.addEventListener('vite:preloadError', (ev) => { if (recarregarSeVersaoAntiga(ev.payload)) ev.preventDefault(); });
   window.addEventListener('unhandledrejection', (ev) => recarregarSeVersaoAntiga(ev.reason));
 }
+
+// Há uma versão nova publicada? Compara o arquivo principal (index-xxxx.js) desta página com o do servidor.
+export async function haVersaoNova() {
+  try {
+    const atual = [...document.scripts].map((s) => s.src).find((s) => /\/assets\/index-[\w-]+\.js/.test(s))?.match(/index-[\w-]+\.js/)?.[0];
+    if (!atual) return false; // rodando em desenvolvimento
+    const html = await (await fetch(`/?v=${Date.now()}`, { cache: 'no-store' })).text();
+    const servidor = html.match(/index-[\w-]+\.js/)?.[0];
+    return Boolean(servidor && servidor !== atual);
+  } catch {
+    return false;
+  }
+}
+
+// Entre uma venda e outra (carrinho vazio): se houver versão nova, recarrega para já usar a atualizada.
+export async function atualizarSeHouverVersaoNova() {
+  if (await haVersaoNova()) window.location.reload();
+}

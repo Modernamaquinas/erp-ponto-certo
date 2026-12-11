@@ -10,6 +10,7 @@ import Reconhecer from '../componentes/Reconhecer.jsx';
 import { BuscaCliente } from './NotasFiscais.jsx';
 import { PreVendasAbertas } from './PreVenda.jsx';
 import EnviarWhatsApp from '../componentes/EnviarWhatsApp.jsx';
+import { atualizarSeHouverVersaoNova } from '../lib/versaoNova.js';
 
 // PDV (venda no balcão) e orçamento. A tela só libera depois do código de 4 dígitos do operador,
 // que vai junto em cada operação (o servidor confere permissões de desconto, estoque e custo).
@@ -24,6 +25,8 @@ export default function PDV({ params, modo = 'venda' }) {
   const [op, setOp] = useState(null); // { codigo, nome, desconto_maximo, ... }
   const orcamentoId = params.orcamento ? Number(params.orcamento) : null;
   const [preVendas, setPreVendas] = useState(false);
+  // ao abrir o PDV (antes do código do operador), já pega a versão nova do ERP se tiver sido publicada
+  useEffect(() => { if (!op) atualizarSeHouverVersaoNova(); }, [op]);
   const titulo = modo === 'orcamento' ? (params.editar ? `Orçamento ${params.editar}` : 'Novo orçamento') : orcamentoId ? `Venda do orçamento/pré-venda/consignado ${orcamentoId}` : 'Nova venda';
   return (
     <Pagina titulo={titulo} subtitulo={modo === 'orcamento' ? 'Orçamento, reserva ou consignado para o cliente' : 'PDV — venda no balcão com NFC-e'}
@@ -200,6 +203,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
     setItens([]); setCliente(null); setNomeAvulso(''); setDescGeral(''); setResultado(null); setFinalizando(false);
     // nada da venda anterior passa para a próxima: fecha a câmera e limpa a busca e as sugestões
     setReconhecendo(false); setTermo(''); setSugestoes([]);
+    atualizarSeHouverVersaoNova(); // carrinho já está vazio: pega a versão nova do ERP, se tiver
     if (orcamentoId || editarId) navegar(modo === 'orcamento' ? '/orcamentos' : '/pdv');
     if (modo === 'venda' && lerCfg().bloquearAposVenda) aoBloquear();
     else setTimeout(() => busca.current?.focus(), 50);
