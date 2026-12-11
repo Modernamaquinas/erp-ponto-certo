@@ -95,7 +95,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
   useEffect(() => {
     if (!carregarId) return;
     (async () => {
-      const o = ou(await supabase.from('orcamentos').select('*, clientes(id, nome, cpf_cnpj, cidades(nome, uf))').eq('id', carregarId).single()).data;
+      const o = ou(await supabase.from('orcamentos').select('*, clientes(id, nome, cpf_cnpj, foto, cidades(nome, uf))').eq('id', carregarId).single()).data;
       const its = ou(await supabase.from('orcamento_itens').select('produto_id, descricao, quantidade, preco_unitario, desconto, produtos(nome, estoque, ncm, codigo_barras, unidade, foto)')
         .eq('orcamento_id', carregarId).order('item')).data;
       const separado = ['consignado', 'reservado'].includes(o.status);

@@ -4,6 +4,7 @@ import { moeda, numero, data, dataHora, documento, hoje, somarDias, filtrarBusca
 import { navegar, usePerfil, podeFinanceiro } from '../lib/contexto.js';
 import { imprimirNota, acaoAposEmitir, lerImpressora, salvarImpressora } from '../lib/impressao.js';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Etiqueta, Aviso, Detalhes, useConsulta, useAtrasado, useAvisar } from '../componentes/ui.jsx';
+import { Miniatura } from '../componentes/Foto.jsx';
 
 // NFC-e (65) e NF-e (55) emitidas pelo ERP via Focus NFe. As notas do DirectControl continuam lá (Fase 1).
 const POR_PAGINA = 50;
@@ -211,14 +212,14 @@ export function BuscaCliente({ cliente, aoEscolher }) {
   const busca = useAtrasado(termo);
   const r = useConsulta(async () => {
     if (busca.trim().length < 2) return { dados: [] };
-    let q = supabase.from('clientes').select('id, nome, cpf_cnpj, cidades(nome, uf)').eq('ativo', true);
+    let q = supabase.from('clientes').select('id, nome, cpf_cnpj, foto, cidades(nome, uf)').eq('ativo', true);
     q = /^\d{11,14}$/.test(busca.replace(/\D/g, '')) ? q.eq('cpf_cnpj', busca.replace(/\D/g, '')) : filtrarBusca(q, busca);
     return { dados: ou(await q.order('nome').limit(10)).data };
   }, [busca]);
   if (cliente) {
     return (
       <div className="resumo-linha">
-        <span>Cliente: <strong>{cliente.nome}</strong> {documento(cliente.cpf_cnpj)} {cliente.cidades && `— ${cliente.cidades.nome}/${cliente.cidades.uf}`}</span>
+        <span><Miniatura caminho={cliente.foto} ampliar titulo={cliente.nome} />Cliente: <strong>{cliente.nome}</strong> {documento(cliente.cpf_cnpj)} {cliente.cidades && `— ${cliente.cidades.nome}/${cliente.cidades.uf}`}</span>
         <button type="button" className="btn btn-sec btn-peq" onClick={() => aoEscolher(null)}>Trocar</button>
       </div>
     );
@@ -229,7 +230,7 @@ export function BuscaCliente({ cliente, aoEscolher }) {
       {(r.dados || []).length > 0 && (
         <ul className="lista-escolha">
           {r.dados.map((c) => <li key={c.id}><button type="button" onClick={() => { aoEscolher(c); setTermo(''); }}>
-            {c.nome} — {documento(c.cpf_cnpj) || 'sem documento'} {c.cidades && `(${c.cidades.nome}/${c.cidades.uf})`}</button></li>)}
+            <Miniatura caminho={c.foto} />{c.nome} — {documento(c.cpf_cnpj) || 'sem documento'} {c.cidades && `(${c.cidades.nome}/${c.cidades.uf})`}</button></li>)}
         </ul>
       )}
     </div>
