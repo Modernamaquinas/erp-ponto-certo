@@ -5,6 +5,7 @@ import { navegar } from '../lib/contexto.js';
 import { imprimirNota, imprimirHtml, acaoAposEmitir, salvarArquivoNota } from '../lib/impressao.js';
 import { htmlComprovante, htmlOrcamento } from '../lib/documentos.js';
 import { Pagina, Campo, Tabela, Modal, Aviso, Etiqueta, useAvisar } from '../componentes/ui.jsx';
+import { Miniatura } from '../componentes/Foto.jsx';
 import { BuscaCliente } from './NotasFiscais.jsx';
 import { PreVendasAbertas } from './PreVenda.jsx';
 import EnviarWhatsApp from '../componentes/EnviarWhatsApp.jsx';
@@ -93,13 +94,13 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
     if (!carregarId) return;
     (async () => {
       const o = ou(await supabase.from('orcamentos').select('*, clientes(id, nome, cpf_cnpj, cidades(nome, uf))').eq('id', carregarId).single()).data;
-      const its = ou(await supabase.from('orcamento_itens').select('produto_id, descricao, quantidade, preco_unitario, desconto, produtos(nome, estoque, ncm, codigo_barras, unidade)')
+      const its = ou(await supabase.from('orcamento_itens').select('produto_id, descricao, quantidade, preco_unitario, desconto, produtos(nome, estoque, ncm, codigo_barras, unidade, foto)')
         .eq('orcamento_id', carregarId).order('item')).data;
       const separado = ['consignado', 'reservado'].includes(o.status);
       if (separado && modo === 'venda') setAcerto({ id: o.id, tipo: o.tipo, cliente: o.clientes?.nome || o.cliente_nome });
       else if (o.status !== 'aberto') avisar(`Orçamento ${o.status}: não pode ser alterado nem convertido.`, 'erro');
       setTipoOrc(o.tipo || 'orcamento');
-      setItens(its.map((i) => ({ id: i.produto_id, nome: i.produtos?.nome || i.descricao, estoque: i.produtos?.estoque, ncm: i.produtos?.ncm, maximo: separado ? Number(i.quantidade) : null,
+      setItens(its.map((i) => ({ id: i.produto_id, nome: i.produtos?.nome || i.descricao, foto: i.produtos?.foto, estoque: i.produtos?.estoque, ncm: i.produtos?.ncm, maximo: separado ? Number(i.quantidade) : null,
         quantidade: String(i.quantidade).replace('.', ','), preco: String(i.preco_unitario).replace('.', ','), desconto: Number(i.desconto) ? String(i.desconto).replace('.', ',') : '' })));
       if (o.clientes) setCliente(o.clientes);
       else setNomeAvulso(o.cliente_nome || '');
@@ -118,7 +119,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
     const qtd = m ? m[1].replace('.', ',') : '1';
     const t = (m ? m[2] : texto).trim();
     if (t.length < 2 && !/^\d+$/.test(t)) { setSugestoes([]); return; }
-    let q = supabase.from('produtos').select('id, nome, preco_venda, estoque, ncm, codigo_barras, unidade').eq('ativo', true);
+    let q = supabase.from('produtos').select('id, nome, preco_venda, estoque, ncm, codigo_barras, unidade, foto').eq('ativo', true);
     if (/^\d{8,14}$/.test(t)) q = q.eq('codigo_barras', t);
     else if (/^\d{1,7}$/.test(t)) q = q.eq('id', Number(t));
     else for (const parte of t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/)) q = q.ilike('busca', `%${parte.replace(/[%_]/g, '')}%`);
@@ -133,7 +134,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
     setItens((l) => {
       const k = l.findIndex((x) => x.id === p.id && !num(x.desconto));
       if (k >= 0) return l.map((x, j) => (j === k ? { ...x, quantidade: String(r2(num(x.quantidade) + num(qtd))).replace('.', ',') } : x));
-      return [...l, { id: p.id, nome: p.nome, estoque: p.estoque, ncm: p.ncm, quantidade: qtd, preco: String(p.preco_venda).replace('.', ','), desconto: '' }];
+      return [...l, { id: p.id, nome: p.nome, foto: p.foto, estoque: p.estoque, ncm: p.ncm, quantidade: qtd, preco: String(p.preco_venda).replace('.', ','), desconto: '' }];
     });
     setTermo(''); setSugestoes([]); busca.current?.focus();
   }
@@ -203,7 +204,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
             <ul className="lista-escolha">
               {sugestoes.map((p) => (
                 <li key={p.id}><button type="button" onClick={() => adicionar(p, p.qtd)}>
-                  <span className="cod">{p.id}</span> {p.nome} — <strong>{moeda(p.preco_venda)}</strong>
+                  <Miniatura caminho={p.foto} /><span className="cod">{p.id}</span> {p.nome} — <strong>{moeda(p.preco_venda)}</strong>
                   <span className="texto-fraco"> estoque {numero(p.estoque)}</span>{!p.ncm && <Etiqueta tipo="erro">sem NCM</Etiqueta>}
                 </button></li>
               ))}
@@ -213,7 +214,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
         <Tabela linhas={itens.map((x, k) => ({ ...x, k }))} chave="k" vazio="Passe o código de barras ou digite o produto."
           colunas={[
             { titulo: '#', render: (i) => i.k + 1 },
-            { titulo: 'Produto', render: (i) => <><span className="cod">{i.id}</span> {i.nome}
+            { titulo: 'Produto', render: (i) => <><Miniatura caminho={i.foto} ampliar titulo={i.nome} /><span className="cod">{i.id}</span> {i.nome}
               {modo === 'venda' && !acerto && !op.vende_sem_estoque && num(i.quantidade) > Number(i.estoque) && <Etiqueta tipo="erro">estoque {numero(i.estoque)}</Etiqueta>}</> },
             ...(acerto ? [{ titulo: acerto.tipo === 'consignado' ? 'Levou' : 'Reservado', alinhar: 'dir', render: (i) => numero(i.maximo) }] : []),
             { titulo: acerto ? (acerto.tipo === 'consignado' ? 'Ficou (vende)' : 'Vende') : 'Qtd', render: (i) => <>

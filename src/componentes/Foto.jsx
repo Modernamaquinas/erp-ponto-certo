@@ -17,6 +17,53 @@ export function useFotoUrl(caminho) {
   return r.dados;
 }
 
+// Miniaturas (PDV): links assinados pedidos em lote (um createSignedUrls por rodada) e guardados por 50 min.
+const cacheUrls = new Map(); // caminho -> { url, ate } | Promise
+let fila = null;
+function urlEmLote(caminho) {
+  const c = cacheUrls.get(caminho);
+  if (c && !(c instanceof Promise) && c.ate > Date.now()) return Promise.resolve(c.url);
+  if (c instanceof Promise) return c;
+  if (!fila) {
+    fila = new Map();
+    setTimeout(async () => {
+      const lote = fila;
+      fila = null;
+      const caminhos = [...lote.keys()];
+      const { data } = await supabase.storage.from(BUCKET).createSignedUrls(caminhos, 3600).catch(() => ({ data: null }));
+      for (const k of caminhos) {
+        const url = data?.find((d) => d.path === k)?.signedUrl || null;
+        if (url) cacheUrls.set(k, { url, ate: Date.now() + 50 * 60000 }); else cacheUrls.delete(k);
+        lote.get(k)(url);
+      }
+    }, 30);
+  }
+  const p = new Promise((ok) => fila.set(caminho, ok));
+  cacheUrls.set(caminho, p);
+  return p;
+}
+
+/** Foto pequena do produto; com `ampliar`, clicar abre grande. Sem foto, não mostra nada. */
+export function Miniatura({ caminho, ampliar, titulo = 'Foto' }) {
+  const [url, setUrl] = useState(null);
+  const [aberta, setAberta] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    setUrl(null);
+    if (caminho) urlEmLote(caminho).then((u) => { if (vivo) setUrl(u); });
+    return () => { vivo = false; };
+  }, [caminho]);
+  if (!caminho || !url) return null;
+  const img = <img className="foto-mini" src={url} alt="" loading="lazy" />;
+  if (!ampliar) return img;
+  return (
+    <>
+      <button type="button" className="foto-mini-btn" title="Ver foto" onClick={() => setAberta(true)}>{img}</button>
+      {aberta && <Modal aberto largo titulo={titulo} aoFechar={() => setAberta(false)}><img className="foto-ampliada" src={url} alt={titulo} /></Modal>}
+    </>
+  );
+}
+
 function reduzir(origem, largura, altura) {
   const escala = Math.min(1, LADO_MAX / Math.max(largura, altura));
   const c = document.createElement('canvas');
