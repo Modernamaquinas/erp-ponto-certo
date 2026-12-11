@@ -129,6 +129,9 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
 - Novo produto (036): botão "+ Novo produto" em Produtos (admin/financeiro), mesmo formulário da edição (`camposProduto`,
   `EditarCadastro` sem `id` = insert). Nasce com estoque 0 e `alterado_erp`; o banco libera o INSERT coluna a coluna (sem `estoque`).
   Código de barras repetido é barrado (`eanLivre`). Produto criado no ERP não existe no DirectControl (só vende pelo PDV do ERP).
+- Novo cliente (037): botão "+ Novo cliente" em Clientes (admin/financeiro), campos `camposCliente` (exportados de ClienteDetalhe),
+  foto tirada no próprio formulário (`FotoNova`, enviada por `enviarFoto` logo após o insert). CPF/CNPJ repetido é barrado e define
+  o tipo de pessoa. Como o produto, cliente criado no ERP (id >= 1.000.000) não existe no DirectControl.
 - Fotos (032–035): bucket privado `fotos` do Supabase Storage (`src/componentes/Foto.jsx`). Cliente: uma foto (`clientes.foto`). Produto:
   várias em `produto_fotos`, a principal também em `produtos.foto` (miniaturas no PDV/pré-venda). Webcam ou arquivo, reduzidas a 1280 px JPEG.
   **Reconhecimento pela câmera** (teste, dez/2026): ao salvar, o navegador calcula o vetor da foto com DINOv2-small (`src/lib/reconhecimento.js`,

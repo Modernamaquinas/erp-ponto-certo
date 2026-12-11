@@ -78,6 +78,46 @@ async function reduzirArquivo(arquivo) {
   try { return await reduzir(bmp, bmp.width, bmp.height); } finally { bmp.close?.(); }
 }
 
+/** Envia a foto de um cadastro que já existe e grava o caminho na coluna `foto`. Devolve o caminho. */
+export async function enviarFoto(tabela, id, blob) {
+  const caminho = `${tabela}/${id}-${Date.now()}.jpg`;
+  ou(await supabase.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg' }));
+  ou(await supabase.from(tabela).update({ foto: caminho }).eq('id', id));
+  return caminho;
+}
+
+/** Foto de um cadastro ainda não salvo (ex.: novo cliente): só guarda a imagem; quem salva chama enviarFoto depois. */
+export function FotoNova({ blob, aoMudar, rotulo = 'Foto' }) {
+  const avisar = useAvisar();
+  const [webcam, setWebcam] = useState(false);
+  const [url, setUrl] = useState(null);
+  const arquivo = useRef(null);
+  useEffect(() => {
+    if (!blob) { setUrl(null); return undefined; }
+    const u = URL.createObjectURL(blob);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+  async function escolheu(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try { aoMudar(await reduzirArquivo(f)); } catch (erro) { avisar(erro.message, 'erro'); }
+  }
+  return (
+    <div className="foto-cadastro">
+      <div className="foto-quadro">{url ? <img className="foto-previa" src={url} alt={rotulo} /> : <span>Sem foto</span>}</div>
+      <div className="foto-acoes">
+        <button type="button" className="btn btn-sec btn-peq" onClick={() => setWebcam(true)}>📷 Webcam</button>
+        <button type="button" className="btn btn-sec btn-peq" onClick={() => arquivo.current.click()}>Arquivo…</button>
+        {blob && <button type="button" className="btn btn-sec btn-peq" onClick={() => aoMudar(null)}>Remover</button>}
+        <input ref={arquivo} type="file" accept="image/*" hidden onChange={escolheu} />
+      </div>
+      {webcam && <Webcam titulo={rotulo} aoFechar={() => setWebcam(false)} aoCapturar={(b) => { setWebcam(false); aoMudar(b); }} />}
+    </div>
+  );
+}
+
 /**
  * Mostra a foto e, se `podeEditar`, os botões Webcam / Arquivo / Remover.
  * tabela: 'produtos' | 'clientes'; aoMudar(novoCaminho) depois de gravar.
@@ -93,9 +133,7 @@ export default function Foto({ tabela, id, caminho, podeEditar, aoMudar, rotulo 
   async function gravar(blob) {
     setEnviando(true);
     try {
-      const novo = `${tabela}/${id}-${Date.now()}.jpg`;
-      ou(await supabase.storage.from(BUCKET).upload(novo, blob, { contentType: 'image/jpeg' }));
-      ou(await supabase.from(tabela).update({ foto: novo }).eq('id', id));
+      const novo = await enviarFoto(tabela, id, blob);
       if (caminho) await supabase.storage.from(BUCKET).remove([caminho]);
       avisar('Foto salva.');
       aoMudar(novo);

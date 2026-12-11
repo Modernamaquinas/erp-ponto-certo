@@ -596,3 +596,6 @@ button.cartao:hover { border-color: var(--marca); }
 .rec-opcao.marcada { background: var(--superficie-2); outline: 1px solid var(--marca); }
 .rec-opcao .foto-mini { width: 36px; height: 36px; margin: 0; }
 .rec-resumo { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------------------------------------------------------------- Novo cliente: prévia da foto antes de salvar */
+.foto-previa { width: 100%; height: 100%; object-fit: cover; display: block; }

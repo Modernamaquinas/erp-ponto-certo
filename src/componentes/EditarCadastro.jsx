@@ -3,7 +3,8 @@ import { supabase, ou } from '../lib/supabase.js';
 import { Campo, Modal, Aviso, useConsulta, useAtrasado, useAvisar } from './ui.jsx';
 
 // Formulário de edição genérico (produtos, clientes, fornecedores). Sem `id` = inclusão: grava todos os campos preenchidos
-// mais `extras`, e aoSalvar recebe o id criado. antesDeSalvar(dados) (async) pode lançar Error para barrar.
+// mais `extras`, e aoSalvar recebe o id criado. antesDeSalvar(dados) (async) pode lançar Error para barrar (e pode ajustar
+// `dados`); depoisDeCriar(id) (async) roda logo após a inclusão (ex.: enviar a foto). `topo` aparece acima dos campos.
 // campos: [{ campo, rotulo, tipo: 'texto'|'decimal'|'inteiro'|'data'|'check'|'area'|'select'|'cidade'|'digitos',
 //            opcoes?: [[valor, rotulo]], largo?, obrigatorio?, max?, maiusculo?, validar?(valor) -> mensagem|null }]
 const paraTela = (c, v) => {
@@ -23,7 +24,7 @@ function paraBanco(c, v) {
   return c.maiusculo === false ? s : s.toUpperCase();
 }
 
-export default function EditarCadastro({ titulo, tabela, id, valores, campos, aoFechar, aoSalvar, aviso, extras, antesDeSalvar }) {
+export default function EditarCadastro({ titulo, tabela, id, valores, campos, aoFechar, aoSalvar, aviso, extras, antesDeSalvar, depoisDeCriar, topo }) {
   const novo = id === undefined || id === null;
   const avisar = useAvisar();
   const [v, setV] = useState(() => Object.fromEntries(campos.map((c) => [c.campo, paraTela(c, valores[c.campo])])));
@@ -50,6 +51,7 @@ export default function EditarCadastro({ titulo, tabela, id, valores, campos, ao
       if (antesDeSalvar) await antesDeSalvar(dados);
       if (novo) {
         const criado = ou(await supabase.from(tabela).insert({ ...dados, ...extras }).select('id').single()).data;
+        if (depoisDeCriar) await depoisDeCriar(criado.id).catch((e) => avisar(`Cadastro ${criado.id} criado, mas: ${e.message}`, 'erro'));
         avisar(`Cadastro ${criado.id} criado.`);
         aoSalvar(criado.id);
         return;
@@ -70,6 +72,7 @@ export default function EditarCadastro({ titulo, tabela, id, valores, campos, ao
         <button type="submit" form="form-editar-cadastro" className="btn btn-pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
       </>}>
       {aviso && <Aviso>{aviso}</Aviso>}
+      {topo}
       <form id="form-editar-cadastro" className="form-grade" onSubmit={salvar}>
         {campos.map((c) => {
           if (c.tipo === 'check') return <label key={c.campo} className="check"><input type="checkbox" checked={v[c.campo]} onChange={set(c)} /> {c.rotulo}</label>;
