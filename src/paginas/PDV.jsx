@@ -230,7 +230,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
             { titulo: 'Total', alinhar: 'dir', render: (i) => moeda(bruto(i) - num(i.desconto)) },
             { titulo: '', render: (i) => (acerto
               ? <button type="button" className="btn btn-sec btn-peq" title="Devolveu tudo deste item" onClick={() => setItens((l) => l.map((x, j) => (j === i.k ? { ...x, quantidade: '0' } : x)))}>0</button>
-              : <button type="button" className="btn btn-sec btn-peq" onClick={() => setItens((l) => l.filter((_, j) => j !== i.k))}>✕</button>) },
+              : <button type="button" className="btn btn-sec btn-peq" title="Excluir este item da venda" onClick={() => setItens((l) => l.filter((_, j) => j !== i.k))}>🗑 Excluir</button>) },
           ]} />
       </div>
 

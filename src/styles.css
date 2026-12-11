@@ -591,6 +591,8 @@ button.cartao:hover { border-color: var(--marca); }
 .rec-varios { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .rec-item { border: 1px solid var(--borda); border-radius: 8px; padding: 8px; background: var(--superficie); display: flex; flex-direction: column; gap: 4px; }
 .rec-item-topo { display: flex; align-items: flex-start; gap: 6px; }
+.rec-excluir { margin-left: auto; white-space: nowrap; }
+.rec-resumo-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .rec-item-topo img { width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .rec-opcao { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .rec-opcao.marcada { background: var(--superficie-2); outline: 1px solid var(--marca); }

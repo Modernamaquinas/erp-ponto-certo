@@ -276,6 +276,17 @@ function Varios({ video, camera, pronto, aoEscolher }) {
     }
   }
 
+  // Excluir um item reconhecido (ou todos de um produto) antes de mandar para a venda.
+  function excluirItem(k) {
+    const resto = itens.filter((_, i) => i !== k);
+    setItens(resto);
+    if (!resto.length) setFase('camera');
+  }
+  function excluirProduto(id) {
+    const resto = itens.filter((i) => !(i.escolha >= 0 && i.sugestoes[i.escolha]?.id === id));
+    setItens(resto);
+    if (!resto.length) setFase('camera');
+  }
   const grupos = agruparEscolhas(itens.map((i) => (i.escolha >= 0 ? i.sugestoes[i.escolha] : null)));
 
   function adicionarTodos() {
@@ -332,7 +343,8 @@ function Varios({ video, camera, pronto, aoEscolher }) {
           <div className="rec-varios">
             {itens.map((it, k) => (
               <div key={k} className="rec-item">
-                <div className="rec-item-topo"><span className="rec-num">{k + 1}</span><img src={it.url} alt={`Item ${k + 1}`} /></div>
+                <div className="rec-item-topo"><span className="rec-num">{k + 1}</span><img src={it.url} alt={`Item ${k + 1}`} />
+                  <button type="button" className="btn btn-sec btn-peq rec-excluir" title="Excluir este item reconhecido" onClick={() => excluirItem(k)}>🗑 Excluir</button></div>
                 {!it.sugestoes.length && <p className="texto-fraco">Nada parecido entre as fotos cadastradas.</p>}
                 {it.sugestoes.map((p, j) => (
                   <label key={p.id} className={`rec-opcao${it.escolha === j ? ' marcada' : ''}`}>
@@ -349,7 +361,8 @@ function Varios({ video, camera, pronto, aoEscolher }) {
             ))}
           </div>
           <div className="rec-resumo">
-            {grupos.length ? grupos.map((g) => <div key={g.produto.id}><strong>{numero(g.quantidade)}×</strong> {g.produto.nome} <span className="texto-fraco">{moeda(g.produto.preco_venda)}</span></div>)
+            {grupos.length ? grupos.map((g) => <div key={g.produto.id} className="rec-resumo-linha"><span><strong>{numero(g.quantidade)}×</strong> {g.produto.nome} <span className="texto-fraco">{moeda(g.produto.preco_venda)}</span></span>
+              <button type="button" className="btn btn-sec btn-peq" title="Excluir este produto da lista" onClick={() => excluirProduto(g.produto.id)}>🗑</button></div>)
               : <span className="texto-fraco">Nenhum item escolhido.</span>}
           </div>
           <div className="rec-barra-acoes">
