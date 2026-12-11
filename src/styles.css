@@ -572,6 +572,10 @@ button.cartao:hover { border-color: var(--marca); }
   border-radius: 8px; background: var(--superficie); color: inherit; cursor: pointer; }
 .rec-lista button:hover { background: var(--superficie-2); }
 .rec-lista li { display: flex; align-items: stretch; gap: 6px; }
+.rec-lista button.marcada { background: rgba(30, 142, 62, .14); border-color: #1e8e3e; outline: 2px solid #1e8e3e; }
+.rec-lista button.marcada .rec-check { background: #1e8e3e; border-color: #1e8e3e; }
+.btn.rec-selecionar { background: #1e8e3e; border-color: #1e8e3e; color: #fff; font-weight: 700; }
+.btn.rec-selecionar:disabled { opacity: .5; }
 .rec-lista button.rec-del { width: auto; flex: none; justify-content: center; padding: 8px 12px; font-size: 18px; color: var(--perigo, #c0392b); }
 .rec-limpar { margin-top: 8px; }
 .rec-lista .foto-mini { width: 56px; height: 56px; margin: 0; }

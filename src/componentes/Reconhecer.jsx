@@ -115,20 +115,28 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
     }
   }
 
-  function escolher(p) {
-    aoEscolher(p, 1);
+  // Clique na sugestão marca/desmarca (fica verde); "Selecionar itens" manda todos os marcados para a venda.
+  // Os marcados continuam marcados ao reconhecer outro produto, para juntar vários antes de mandar.
+  const [marcados, setMarcados] = useState([]);
+  const estaMarcado = (p) => marcados.some((m) => m.id === p.id);
+  const alternarMarcado = (p) => setMarcados((l) => (l.some((m) => m.id === p.id) ? l.filter((m) => m.id !== p.id) : [...l, p]));
+  function selecionarItens() {
+    if (!marcados.length) return;
+    for (const p of marcados) aoEscolher(p, 1);
+    avisar(marcados.length === 1 ? `${marcados[0].nome} adicionado.` : `${marcados.length} produtos adicionados.`);
+    setMarcados([]);
     setSugestoes(null);
-    avisar(`${p.nome} adicionado.`);
   }
 
-  // modo um item: Espaço = reconhecer; 1 a 5 = escolher a sugestão
+  // modo um item: Espaço = reconhecer; 1 a 5 = marcar/desmarcar a sugestão; Enter = selecionar itens
   useEffect(() => {
     if (modo !== 'um') return undefined;
     const tecla = (e) => {
       if (['SELECT', 'INPUT'].includes(e.target.tagName)) return;
       if (e.key === ' ') { e.preventDefault(); reconhecerAgora(); }
       const n = Number(e.key);
-      if (n >= 1 && n <= 5 && sugestoes?.[n - 1]) { e.preventDefault(); escolher(sugestoes[n - 1]); }
+      if (n >= 1 && n <= 5 && sugestoes?.[n - 1]) { e.preventDefault(); alternarMarcado(sugestoes[n - 1]); }
+      if (e.key === 'Enter' && marcados.length && e.target.tagName !== 'BUTTON') { e.preventDefault(); selecionarItens(); }
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
@@ -140,8 +148,11 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
     <Modal aberto largo titulo="Reconhecer produto pela câmera" aoFechar={aoFechar}
       rodape={modo === 'um' ? <>
         <button type="button" className="btn btn-sec" onClick={aoFechar}>Concluir</button>
-        <button type="button" className="btn btn-pri" disabled={!pronto || buscando} onClick={reconhecerAgora}>
+        {marcados.length > 0 && <button type="button" className="btn btn-sec" onClick={() => setMarcados([])}>Desmarcar</button>}
+        <button type="button" className="btn btn-sec" disabled={!pronto || buscando} onClick={reconhecerAgora}>
           {buscando ? 'Reconhecendo…' : 'Reconhecer (Espaço)'}</button>
+        <button type="button" className="btn btn-ok rec-selecionar" disabled={!marcados.length} onClick={selecionarItens}>
+          ✓ Selecionar itens ({marcados.length})</button>
       </> : <button type="button" className="btn btn-sec" onClick={aoFechar}>Concluir</button>}>
       <div className="rec-topo">
         <div className="rec-modos" role="radiogroup" aria-label="Modo">
@@ -172,7 +183,9 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
                   <>
                     <ol className="rec-lista">
                       {sugestoes.map((p, k) => (
-                        <li key={p.id}><button type="button" onClick={() => escolher(p)}>
+                        <li key={p.id}><button type="button" className={estaMarcado(p) ? 'marcada' : ''} aria-pressed={estaMarcado(p)}
+                          title={estaMarcado(p) ? 'Clique de novo para desmarcar' : 'Clique para marcar'} onClick={() => alternarMarcado(p)}>
+                          <span className="rec-check">{estaMarcado(p) ? '✓' : ''}</span>
                           <span className="rec-num">{k + 1}</span>
                           <Miniatura caminho={p.foto} />
                           <SugestaoTexto p={p} />
@@ -377,7 +390,7 @@ function Varios({ video, camera, pronto, aoEscolher }) {
             <button type="button" className="btn btn-sec" onClick={() => setFase('marcar')}>Voltar e corrigir os quadros</button>
             <button type="button" className="btn btn-sec" onClick={selecionarPrimeiras}>Selecionar a 1ª sugestão de todos</button>
             {grupos.length > 0 && <button type="button" className="btn btn-sec" onClick={limparSelecao}>Limpar seleção</button>}
-            <button type="button" className="btn btn-pri" disabled={!grupos.length} onClick={adicionarTodos}>Adicionar selecionados à venda ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
+            <button type="button" className="btn btn-pri" disabled={!grupos.length} onClick={adicionarTodos}>✓ Selecionar itens ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
           </div>
         </div>
       )}
