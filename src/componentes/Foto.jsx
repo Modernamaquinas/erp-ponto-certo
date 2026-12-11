@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
 import { Modal, useConsulta, useAvisar } from './ui.jsx';
+import { importar } from '../lib/versaoNova.js';
 
 const BUCKET = 'fotos';
 const LADO_MAX = 1280;
@@ -210,7 +211,7 @@ export function FotosProduto({ produto, podeEditar, aoMudar }) {
       const linha = ou(await supabase.from('produto_fotos').insert({ produto_id: produto.id, caminho }).select('id').single()).data;
       if (!produto.foto) ou(await supabase.from('produtos').update({ foto: caminho }).eq('id', produto.id));
       setStatus('Preparando o reconhecimento…');
-      const { indexarFoto } = await import('../lib/reconhecimento.js');
+      const { indexarFoto } = await importar(() => import('../lib/reconhecimento.js'));
       await indexarFoto(linha.id, blob, (p) => setStatus(`Baixando o modelo de reconhecimento (só na 1ª vez): ${p}%`))
         .catch((e) => avisar(`Foto salva, mas sem reconhecimento: ${e.message}`, 'erro'));
       avisar('Foto salva.');

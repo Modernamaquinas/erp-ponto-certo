@@ -9,6 +9,7 @@ import { moeda, numero } from '../lib/formato.js';
 import { LARGURA_ANALISE, separarItens, recorteQuadrado, agruparEscolhas } from '../lib/separarItens.js';
 import { Modal, Etiqueta, useAvisar } from './ui.jsx';
 import { Miniatura } from './Foto.jsx';
+import { importar } from '../lib/versaoNova.js';
 
 const CHAVE_CAMERA = 'pc-camera-reconhecer';
 const CHAVE_MODO = 'pc-reconhecer-modo';
@@ -105,7 +106,7 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
     if (buscando || !pronto || !video.current?.videoWidth) return;
     setBuscando(true);
     try {
-      const { reconhecer } = await import('../lib/reconhecimento.js');
+      const { reconhecer } = await importar(() => import('../lib/reconhecimento.js'));
       setSugestoes(await reconhecer(video.current, 5));
     } catch (e) {
       avisar(e.message, 'erro');
@@ -270,7 +271,7 @@ function Varios({ video, camera, pronto, aoEscolher }) {
     const recortes = caixas.map((c) => recortar(quadro.canvas, c));
     setAndamento(0);
     try {
-      const { reconhecerRecortes } = await import('../lib/reconhecimento.js');
+      const { reconhecerRecortes } = await importar(() => import('../lib/reconhecimento.js'));
       const res = await reconhecerRecortes(recortes, 3, setAndamento);
       setItens(recortes.map((c, k) => ({ url: c.toDataURL('image/jpeg', 0.8), sugestoes: res[k], escolha: -1 })));  // nada vai para a venda sem o operador clicar
       setFase('escolher');

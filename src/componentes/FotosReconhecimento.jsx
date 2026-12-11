@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
 import { numero } from '../lib/formato.js';
 import { Modal, Tabela, Cartao, useConsulta, useAvisar } from './ui.jsx';
+import { importar } from '../lib/versaoNova.js';
 
 export default function FotosReconhecimento({ aoFechar, aoAbrir }) {
   const avisar = useAvisar();
@@ -18,7 +19,7 @@ export default function FotosReconhecimento({ aoFechar, aoAbrir }) {
     try {
       const pend = ou(await supabase.from('produto_fotos').select('id, caminho').is('embedding', null).order('id').limit(500)).data;
       if (!pend.length) { avisar('Todas as fotos já estão indexadas.'); return; }
-      const { indexarFoto } = await import('../lib/reconhecimento.js');
+      const { indexarFoto } = await importar(() => import('../lib/reconhecimento.js'));
       let erros = 0;
       for (let k = 0; k < pend.length; k++) {
         setIndexando({ feitas: k, total: pend.length });

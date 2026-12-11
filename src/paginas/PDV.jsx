@@ -73,10 +73,14 @@ export function Desbloqueio({ aoLiberar }) {
 
 function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
   const avisar = useAvisar();
-  const [itens, setItens] = useState([]);
-  const [cliente, setCliente] = useState(null);
-  const [nomeAvulso, setNomeAvulso] = useState('');
-  const [descGeral, setDescGeral] = useState('');
+  // Rascunho da venda em andamento (só nesta aba): se a página recarregar sozinha por causa de uma versão nova
+  // do ERP, ou se apertarem F5, o carrinho volta. Some ao finalizar ou cancelar (não passa para a próxima venda).
+  const chaveRascunho = !(orcamentoId || editarId) ? `pdv-rascunho-${modo}` : null;
+  const [rascunho] = useState(() => { try { return chaveRascunho ? JSON.parse(sessionStorage.getItem(chaveRascunho) || 'null') : null; } catch { return null; } });
+  const [itens, setItens] = useState(() => rascunho?.itens || []);
+  const [cliente, setCliente] = useState(() => rascunho?.cliente || null);
+  const [nomeAvulso, setNomeAvulso] = useState(() => rascunho?.nomeAvulso || '');
+  const [descGeral, setDescGeral] = useState(() => rascunho?.descGeral || '');
   const [termo, setTermo] = useState('');
   const [sugestoes, setSugestoes] = useState([]);
   const [finalizando, setFinalizando] = useState(false);
@@ -90,6 +94,12 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
   const [reconhecendo, setReconhecendo] = useState(false);
   const busca = useRef(null);
   const carregarId = orcamentoId || editarId;
+
+  useEffect(() => {
+    if (!chaveRascunho) return;
+    if (!itens.length || acerto || resultado) sessionStorage.removeItem(chaveRascunho);
+    else sessionStorage.setItem(chaveRascunho, JSON.stringify({ itens, cliente, nomeAvulso, descGeral }));
+  }, [chaveRascunho, itens, cliente, nomeAvulso, descGeral, acerto, resultado]);
 
   // carrega o orçamento (para converter em venda ou editar)
   useEffect(() => {

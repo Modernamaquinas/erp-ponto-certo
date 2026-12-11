@@ -1,5 +1,7 @@
 // Leitura de código de barras pela câmera do celular. Usa o BarcodeDetector nativo (Chrome/Android) e, quando
 // o aparelho não tem (iPhone/Safari), carrega sob demanda o "barcode-detector" (ZXing em WebAssembly).
+import { importar } from './versaoNova.js';
+
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'];
 
 async function criarDetector() {
@@ -10,7 +12,7 @@ async function criarDetector() {
       if (usar.length) return new window.BarcodeDetector({ formats: usar });
     } catch { /* cai no ponyfill */ }
   }
-  const { BarcodeDetector } = await import('barcode-detector/ponyfill');
+  const { BarcodeDetector } = await importar(() => import('barcode-detector/ponyfill'));
   return new BarcodeDetector({ formats: FORMATOS });
 }
 
