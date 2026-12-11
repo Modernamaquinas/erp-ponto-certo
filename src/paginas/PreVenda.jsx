@@ -4,6 +4,7 @@ import { moeda, numero, hoje, somarDias } from '../lib/formato.js';
 import { iniciarLeitor } from '../lib/camera.js';
 import { Pagina, Campo, Aviso, Etiqueta, Modal, useConsulta, useAtrasado, useAvisar } from '../componentes/ui.jsx';
 import { Desbloqueio } from './PDV.jsx';
+import { Miniatura } from '../componentes/Foto.jsx';
 
 // Pré-venda pelo celular: o vendedor atende, lê os códigos de barras pela câmera e manda para o caixa com o nome
 // do cliente. O caixa abre a pré-venda no PDV (botão "Pré-vendas") e recebe; só lá a venda é gravada e a NFC-e emitida.
@@ -13,7 +14,7 @@ const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 const r2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 const lerRascunho = () => { try { return JSON.parse(localStorage.getItem(RASCUNHO) || 'null') || { nome: '', cliente: null, itens: [] }; } catch { return { nome: '', cliente: null, itens: [] }; } };
 const gravarRascunho = (r) => { try { localStorage.setItem(RASCUNHO, JSON.stringify(r)); } catch { /* sem armazenamento: segue sem rascunho */ } };
-const CAMPOS_PRODUTO = 'id, nome, preco_venda, estoque, codigo_barras, unidade';
+const CAMPOS_PRODUTO = 'id, nome, preco_venda, estoque, codigo_barras, unidade, foto';
 
 export default function PreVenda() {
   const [op, setOp] = useState(null);
@@ -44,7 +45,7 @@ function Atendimento({ op }) {
     setR((x) => {
       const k = x.itens.findIndex((i) => i.id === p.id);
       if (k >= 0) return { ...x, itens: x.itens.map((i, j) => (j === k ? { ...i, quantidade: r2(num(i.quantidade) + qtd) } : i)) };
-      return { ...x, itens: [{ id: p.id, nome: p.nome, preco_venda: Number(p.preco_venda), estoque: p.estoque, unidade: p.unidade, quantidade: qtd }, ...x.itens] };
+      return { ...x, itens: [{ id: p.id, nome: p.nome, preco_venda: Number(p.preco_venda), estoque: p.estoque, unidade: p.unidade, foto: p.foto, quantidade: qtd }, ...x.itens] };
     });
   }
 
@@ -98,7 +99,7 @@ function Atendimento({ op }) {
         <ul className="pv-itens">
           {itens.map((i, k) => (
             <li key={i.id}>
-              <div className="pv-item-nome"><span className="cod">{i.id}</span> {i.nome}
+              <div className="pv-item-nome"><Miniatura caminho={i.foto} ampliar titulo={i.nome} /><span className="cod">{i.id}</span> {i.nome}
                 {num(i.quantidade) > Number(i.estoque ?? 0) && <Etiqueta tipo="erro">estoque {numero(i.estoque)}</Etiqueta>}</div>
               <div className="pv-item-linha">
                 <div className="pv-qtd">
@@ -181,7 +182,7 @@ function BuscaManual({ aoEscolher, aoCodigo }) {
       {(r.dados || []).length > 0 && (
         <ul className="lista-escolha">
           {r.dados.map((p) => <li key={p.id}><button type="button" onClick={() => { aoEscolher(p); setTermo(''); }}>
-            <span className="cod">{p.id}</span> {p.nome} — <strong>{moeda(p.preco_venda)}</strong></button></li>)}
+            <Miniatura caminho={p.foto} /><span className="cod">{p.id}</span> {p.nome} — <strong>{moeda(p.preco_venda)}</strong></button></li>)}
         </ul>
       )}
     </form>
@@ -209,7 +210,7 @@ export function LeitorCamera({ aoLer, aoFechar, alta = false }) {
       <div className="pv-mira" aria-hidden="true" />
       <div className="pv-camera-info">
         {erro ? <Aviso tipo="erro">{erro}</Aviso>
-          : ultimo ? <span>✓ {ultimo.texto || `${ultimo.nome} — ${moeda(ultimo.preco_venda)}`} <span className="texto-fraco">({contagem} lido{contagem > 1 ? 's' : ''})</span></span>
+          : ultimo ? <span>{!ultimo.texto && <Miniatura caminho={ultimo.foto} />}✓ {ultimo.texto || `${ultimo.nome} — ${moeda(ultimo.preco_venda)}`} <span className="texto-fraco">({contagem} lido{contagem > 1 ? 's' : ''})</span></span>
             : <span>Aponte para o código de barras</span>}
         <button type="button" className="btn btn-pri pv-grande" onClick={aoFechar}>Concluir leitura</button>
       </div>
