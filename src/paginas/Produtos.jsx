@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
-import { moeda, numero, data, filtrarBusca } from '../lib/formato.js';
+import { moeda, numero, data, hoje, filtrarBusca } from '../lib/formato.js';
 import { usePerfil, podeFinanceiro, navegar } from '../lib/contexto.js';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Detalhes, Etiqueta, useConsulta, useAtrasado } from '../componentes/ui.jsx';
 import { FotosProduto } from '../componentes/Foto.jsx';
@@ -18,6 +18,7 @@ export default function Produtos({ params = {} }) {
   const [aberto, setAberto] = useState(params.id ? { id: Number(params.id) } : null); // ?id= abre o produto (links dos relatórios)
   const busca = useAtrasado(termo);
   const [verFotos, setVerFotos] = useState(false);
+  const [novo, setNovo] = useState(false);
 
   const grupos = useConsulta(async () => ({ dados: ou(await supabase.from('grupos_produto').select('id, nome').order('nome')).data }), []);
   const lista = useConsulta(async () => {
@@ -36,7 +37,10 @@ export default function Produtos({ params = {} }) {
 
   return (
     <Pagina titulo="Produtos e Preços" subtitulo="Clique no produto para ver e editar o cadastro"
-      acoes={verCusto && <button type="button" className="btn btn-sec" onClick={() => setVerFotos(true)}>📷 Fotos e reconhecimento</button>}>
+      acoes={verCusto && <>
+        <button type="button" className="btn btn-sec" onClick={() => setVerFotos(true)}>📷 Fotos e reconhecimento</button>
+        <button type="button" className="btn btn-pri" onClick={() => setNovo(true)}>+ Novo produto</button>
+      </>}>
       <Filtros>
         <Campo rotulo="Buscar (partes do nome, referência, marca ou código de barras)" largo>
           <input type="search" autoFocus value={termo} onChange={(e) => { setPagina(1); setTermo(e.target.value); }} placeholder="Ex.: abrac nylon 200" />
@@ -68,6 +72,7 @@ export default function Produtos({ params = {} }) {
           { titulo: 'Preço', alinhar: 'dir', render: (p) => <strong>{moeda(p.preco_venda)}</strong> },
         ]} />
       <Paginacao pagina={pagina} total={lista.total} porPagina={POR_PAGINA} aoMudar={setPagina} />
+      {novo && <NovoProduto aoFechar={() => setNovo(false)} aoCriar={(id) => { setNovo(false); lista.recarregar(); setAberto({ id }); }} />}
       {verFotos && <FotosReconhecimento aoFechar={() => setVerFotos(false)} aoAbrir={(id) => setAberto({ id })} />}
       {aberto && <DetalheProduto id={aberto.id} verCusto={verCusto} aoFechar={() => setAberto(null)} aoAlterar={lista.recarregar} />}
     </Pagina>
@@ -130,41 +135,69 @@ function DetalheProduto({ id, verCusto, aoFechar, aoAlterar }) {
   );
 }
 
-function EditarProduto({ p, aoFechar, aoSalvar }) {
-  const aux = useConsulta(async () => {
-    const [g, s] = await Promise.all([
+// Grupos e subgrupos para os selects do cadastro.
+function useAuxProduto() {
+  return useConsulta(async () => {
+    const [g, sg] = await Promise.all([
       supabase.from('grupos_produto').select('id, nome').order('nome').then(ou),
       supabase.from('subgrupos_produto').select('id, nome, grupo_id').order('nome').then(ou),
     ]);
-    return { dados: { grupos: g.data, subgrupos: s.data } };
+    return { dados: { grupos: g.data, subgrupos: sg.data } };
   }, []);
+}
+
+const ncm = (v) => (/^\d{8}$/.test(v) ? null : 'NCM com 8 dígitos');
+const camposProduto = (aux) => [
+  { campo: 'nome', rotulo: 'Nome do produto', largo: true, obrigatorio: true, max: 120 },
+  { campo: 'codigo_barras', rotulo: 'Código de barras (EAN)', max: 14 },
+  { campo: 'referencia', rotulo: 'Referência', max: 60 },
+  { campo: 'marca', rotulo: 'Marca', max: 60 },
+  { campo: 'unidade', rotulo: 'Unidade (UN, CX, M, KG…)', max: 6 },
+  { campo: 'grupo_id', rotulo: 'Grupo', tipo: 'select', numerico: true, opcoes: aux.grupos.map((g) => [g.id, g.nome]) },
+  { campo: 'subgrupo_id', rotulo: 'Subgrupo', tipo: 'select', numerico: true, opcoes: aux.subgrupos.map((g) => [g.id, g.nome]) },
+  { campo: 'preco_venda', rotulo: 'Preço de venda (R$)', tipo: 'decimal', obrigatorio: true },
+  { campo: 'custo', rotulo: 'Custo (R$)', tipo: 'decimal' },
+  { campo: 'margem', rotulo: 'Margem (%)', tipo: 'decimal' },
+  { campo: 'preco_atacado', rotulo: 'Preço atacado (R$)', tipo: 'decimal' },
+  { campo: 'qtd_atacado', rotulo: 'Atacado a partir de (qtd)', tipo: 'decimal' },
+  { campo: 'estoque_minimo', rotulo: 'Estoque mínimo', tipo: 'decimal' },
+  { campo: 'ncm', rotulo: 'NCM', tipo: 'digitos', max: 10, validar: ncm },
+  { campo: 'cest', rotulo: 'CEST', tipo: 'digitos', max: 9 },
+  { campo: 'cfop', rotulo: 'CFOP (5102 ou 5405)', tipo: 'inteiro', max: 4 },
+  { campo: 'cst_csosn', rotulo: 'CSOSN', tipo: 'select', opcoes: [['102', '102 - tributado sem crédito'], ['103', '103 - isento'], ['300', '300 - imune'],
+    ['400', '400 - não tributado'], ['500', '500 - ICMS cobrado por ST'], ['900', '900 - outros']] },
+  { campo: 'origem', rotulo: 'Origem', tipo: 'select', numerico: true, opcoes: [[0, '0 - Nacional'], [1, '1 - Estrangeira (importação direta)'], [2, '2 - Estrangeira (mercado interno)']] },
+  { campo: 'utilizacao', rotulo: 'Utilização / aplicação', tipo: 'area', largo: true, maiusculo: false, max: 2000 },
+  { campo: 'ativo', rotulo: 'Produto ativo', tipo: 'check' },
+];
+
+// Código de barras já usado em outro produto: barra (o PDV e a entrada de nota casam pelo EAN).
+async function eanLivre(dados, id) {
+  if (!dados.codigo_barras) return;
+  let q = supabase.from('produtos').select('id, nome').eq('codigo_barras', dados.codigo_barras).limit(1);
+  if (id) q = q.neq('id', id);
+  const outro = ou(await q).data[0];
+  if (outro) throw new Error(`Código de barras ${dados.codigo_barras} já está no produto ${outro.id} - ${outro.nome}.`);
+}
+
+function EditarProduto({ p, aoFechar, aoSalvar }) {
+  const aux = useAuxProduto();
   if (!aux.dados) return null;
-  const ncm = (v) => (/^\d{8}$/.test(v) ? null : 'NCM com 8 dígitos');
   return (
     <EditarCadastro titulo={`Editar produto ${p.id}`} tabela="produtos" id={p.id} valores={p} aoFechar={aoFechar} aoSalvar={aoSalvar}
       aviso="O estoque não se altera aqui: ele muda pelas vendas, compras e ajuste de estoque."
-      campos={[
-        { campo: 'nome', rotulo: 'Nome do produto', largo: true, obrigatorio: true, max: 120 },
-        { campo: 'codigo_barras', rotulo: 'Código de barras (EAN)', max: 14 },
-        { campo: 'referencia', rotulo: 'Referência', max: 60 },
-        { campo: 'marca', rotulo: 'Marca', max: 60 },
-        { campo: 'unidade', rotulo: 'Unidade (UN, CX, M, KG…)', max: 6 },
-        { campo: 'grupo_id', rotulo: 'Grupo', tipo: 'select', numerico: true, opcoes: aux.dados.grupos.map((g) => [g.id, g.nome]) },
-        { campo: 'subgrupo_id', rotulo: 'Subgrupo', tipo: 'select', numerico: true, opcoes: aux.dados.subgrupos.map((g) => [g.id, g.nome]) },
-        { campo: 'preco_venda', rotulo: 'Preço de venda (R$)', tipo: 'decimal', obrigatorio: true },
-        { campo: 'custo', rotulo: 'Custo (R$)', tipo: 'decimal' },
-        { campo: 'margem', rotulo: 'Margem (%)', tipo: 'decimal' },
-        { campo: 'preco_atacado', rotulo: 'Preço atacado (R$)', tipo: 'decimal' },
-        { campo: 'qtd_atacado', rotulo: 'Atacado a partir de (qtd)', tipo: 'decimal' },
-        { campo: 'estoque_minimo', rotulo: 'Estoque mínimo', tipo: 'decimal' },
-        { campo: 'ncm', rotulo: 'NCM', tipo: 'digitos', max: 10, validar: ncm },
-        { campo: 'cest', rotulo: 'CEST', tipo: 'digitos', max: 9 },
-        { campo: 'cfop', rotulo: 'CFOP (5102 ou 5405)', tipo: 'inteiro', max: 4 },
-        { campo: 'cst_csosn', rotulo: 'CSOSN', tipo: 'select', opcoes: [['102', '102 - tributado sem crédito'], ['103', '103 - isento'], ['300', '300 - imune'],
-          ['400', '400 - não tributado'], ['500', '500 - ICMS cobrado por ST'], ['900', '900 - outros']] },
-        { campo: 'origem', rotulo: 'Origem', tipo: 'select', numerico: true, opcoes: [[0, '0 - Nacional'], [1, '1 - Estrangeira (importação direta)'], [2, '2 - Estrangeira (mercado interno)']] },
-        { campo: 'utilizacao', rotulo: 'Utilização / aplicação', tipo: 'area', largo: true, maiusculo: false, max: 2000 },
-        { campo: 'ativo', rotulo: 'Produto ativo', tipo: 'check' },
-      ]} />
+      antesDeSalvar={(dados) => eanLivre(dados, p.id)} campos={camposProduto(aux.dados)} />
+  );
+}
+
+function NovoProduto({ aoFechar, aoCriar }) {
+  const aux = useAuxProduto();
+  if (!aux.dados) return null;
+  return (
+    <EditarCadastro titulo="Novo produto" tabela="produtos" aoFechar={aoFechar} aoSalvar={aoCriar}
+      valores={{ unidade: 'UN', cfop: 5102, cst_csosn: '102', origem: 0, ativo: true }}
+      extras={{ alterado_erp: true, criado_em: hoje() }}
+      aviso="O produto nasce com estoque 0: o estoque entra pela entrada de nota (Compras) ou pela contagem. Depois de salvar, a ficha abre para incluir as fotos."
+      antesDeSalvar={(dados) => eanLivre(dados)} campos={camposProduto(aux.dados)} />
   );
 }

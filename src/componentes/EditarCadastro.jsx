@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { supabase, ou } from '../lib/supabase.js';
 import { Campo, Modal, Aviso, useConsulta, useAtrasado, useAvisar } from './ui.jsx';
 
-// Formulário de edição genérico (produtos, clientes, fornecedores).
+// Formulário de edição genérico (produtos, clientes, fornecedores). Sem `id` = inclusão: grava todos os campos preenchidos
+// mais `extras`, e aoSalvar recebe o id criado. antesDeSalvar(dados) (async) pode lançar Error para barrar.
 // campos: [{ campo, rotulo, tipo: 'texto'|'decimal'|'inteiro'|'data'|'check'|'area'|'select'|'cidade'|'digitos',
 //            opcoes?: [[valor, rotulo]], largo?, obrigatorio?, max?, maiusculo?, validar?(valor) -> mensagem|null }]
 const paraTela = (c, v) => {
@@ -22,7 +23,8 @@ function paraBanco(c, v) {
   return c.maiusculo === false ? s : s.toUpperCase();
 }
 
-export default function EditarCadastro({ titulo, tabela, id, valores, campos, aoFechar, aoSalvar, aviso }) {
+export default function EditarCadastro({ titulo, tabela, id, valores, campos, aoFechar, aoSalvar, aviso, extras, antesDeSalvar }) {
+  const novo = id === undefined || id === null;
   const avisar = useAvisar();
   const [v, setV] = useState(() => Object.fromEntries(campos.map((c) => [c.campo, paraTela(c, valores[c.campo])])));
   const [salvando, setSalvando] = useState(false);
@@ -39,17 +41,24 @@ export default function EditarCadastro({ titulo, tabela, id, valores, campos, ao
         if (msg) throw new Error(`${c.rotulo}: ${msg}`);
         // só envia o que mudou (menos risco de conflito e o histórico fica limpo)
         const antes = valores[c.campo] ?? null;
-        if (String(antes ?? '') !== String(valor ?? '')) dados[c.campo] = valor;
+        if (novo ? valor !== null : String(antes ?? '') !== String(valor ?? '')) dados[c.campo] = valor;
       }
     } catch (erro) { return avisar(erro.message, 'erro'); }
-    if (!Object.keys(dados).length) { avisar('Nada foi alterado.'); return aoFechar(); }
+    if (!novo && !Object.keys(dados).length) { avisar('Nada foi alterado.'); return aoFechar(); }
     setSalvando(true);
     try {
+      if (antesDeSalvar) await antesDeSalvar(dados);
+      if (novo) {
+        const criado = ou(await supabase.from(tabela).insert({ ...dados, ...extras }).select('id').single()).data;
+        avisar(`Cadastro ${criado.id} criado.`);
+        aoSalvar(criado.id);
+        return;
+      }
       ou(await supabase.from(tabela).update(dados).eq('id', id));
       avisar('Cadastro salvo.');
       aoSalvar();
     } catch (erro) {
-      avisar(/permission denied|row-level/i.test(erro.message) ? 'Seu usuário não pode alterar este cadastro (só administrador e financeiro).' : erro.message, 'erro');
+      avisar(/permission denied|row-level/i.test(erro.message) ? `Seu usuário não pode ${novo ? 'incluir' : 'alterar'} este cadastro (só administrador e financeiro).` : erro.message, 'erro');
       setSalvando(false);
     }
   }

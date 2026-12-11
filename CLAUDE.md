@@ -126,6 +126,9 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   IP Whitelist obrigatório na Shopee e a Vercel não tem IP fixo: com `SHOPEE_PROXY_URL` as chamadas saem por um VPS (tinyproxy só
   CONNECT para os hosts da Shopee, com senha; `viaProxy` em `shopee.js`, TLS de ponta a ponta). Instalação no VPS:
   `curl -fsSL https://erp-ponto-certo.vercel.app/vps/shopee.sh | bash` (`public/vps/shopee.sh`), que imprime o IP e a linha do `.env`.
+- Novo produto (036): botão "+ Novo produto" em Produtos (admin/financeiro), mesmo formulário da edição (`camposProduto`,
+  `EditarCadastro` sem `id` = insert). Nasce com estoque 0 e `alterado_erp`; o banco libera o INSERT coluna a coluna (sem `estoque`).
+  Código de barras repetido é barrado (`eanLivre`). Produto criado no ERP não existe no DirectControl (só vende pelo PDV do ERP).
 - Fotos (032–035): bucket privado `fotos` do Supabase Storage (`src/componentes/Foto.jsx`). Cliente: uma foto (`clientes.foto`). Produto:
   várias em `produto_fotos`, a principal também em `produtos.foto` (miniaturas no PDV/pré-venda). Webcam ou arquivo, reduzidas a 1280 px JPEG.
   **Reconhecimento pela câmera** (teste, dez/2026): ao salvar, o navegador calcula o vetor da foto com DINOv2-small (`src/lib/reconhecimento.js`,
@@ -133,3 +136,6 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   cosseno); o botão "Reconhecer pela câmera" (PDV e pré-venda, `componentes/Reconhecer.jsx`) chama `reconhecer_produto` e mostra os 5 mais
   parecidos para o operador escolher (nunca adiciona sozinho). Trocar o modelo exige reindexar todas as fotos (`produto_fotos.modelo`).
   Produtos → "Fotos e reconhecimento" (`FotosReconhecimento.jsx`): cobertura, indexar fotos sem vetor e fila dos mais vendidos sem foto.
+  Modo "Vários itens" da mesma janela: com o fundo do balcão calibrado vazio (guardado por câmera no localStorage `pc-fundo-balcao:<id>`),
+  `src/lib/separarItens.js` separa os objetos pela diferença com o fundo (sem DOM, testado em `tests/separar-itens.test.mjs`); sem fundo,
+  ou para corrigir, o operador toca em cada item. Cada recorte quadrado → 3 sugestões, escolhas iguais somam quantidade, "Adicionar todos".
