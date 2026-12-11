@@ -180,7 +180,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
   useEffect(() => {
     const h = (e) => {
       if (e.key === 'F2') { e.preventDefault(); busca.current?.focus(); }
-      if (e.key === 'F10' && itens.length && !finalizando && !resultado) { e.preventDefault(); if (modo === 'orcamento') salvarOrcamento(); else if (total > 0 && !acimaDoSeparado) setFinalizando(true); }
+      if (e.key === 'F10' && itens.length && !finalizando && !resultado) { e.preventDefault(); if (modo === 'orcamento') salvarOrcamento(); else if (total > 0 && !acimaDoSeparado) { setReconhecendo(false); setFinalizando(true); } }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -188,6 +188,8 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
 
   function novaVenda() {
     setItens([]); setCliente(null); setNomeAvulso(''); setDescGeral(''); setResultado(null); setFinalizando(false);
+    // nada da venda anterior passa para a próxima: fecha a câmera e limpa a busca e as sugestões
+    setReconhecendo(false); setTermo(''); setSugestoes([]);
     if (orcamentoId || editarId) navegar(modo === 'orcamento' ? '/orcamentos' : '/pdv');
     if (modo === 'venda' && lerCfg().bloquearAposVenda) aoBloquear();
     else setTimeout(() => busca.current?.focus(), 50);
@@ -274,12 +276,12 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
             {tipoOrc === 'orcamento' && <button type="button" className="btn btn-sec pdv-finalizar" disabled={!itens.length} onClick={() => salvarOrcamento(true)}>Gerar venda</button>}
           </>
           : <>
-            <button type="button" className="btn btn-pri pdv-finalizar" disabled={!itens.length || total <= 0 || acimaDoSeparado} onClick={() => setFinalizando(true)}>
+            <button type="button" className="btn btn-pri pdv-finalizar" disabled={!itens.length || total <= 0 || acimaDoSeparado} onClick={() => { setReconhecendo(false); setFinalizando(true); }}>
               {acerto ? 'Finalizar acerto (F10)' : 'Finalizar venda (F10)'}</button>
             {acerto && <button type="button" className="btn btn-perigo" disabled={devolvendo} onClick={devolverTudo}>
               {devolvendo ? 'Devolvendo…' : acerto.tipo === 'consignado' ? 'Cliente devolveu tudo' : 'Liberar reserva'}</button>}
           </>}
-        {itens.length > 0 && !acerto && <button type="button" className="btn btn-sec" onClick={() => { setItens([]); setDescGeral(''); }}>Cancelar itens</button>}
+        {itens.length > 0 && !acerto && <button type="button" className="btn btn-sec" onClick={() => { setItens([]); setDescGeral(''); setReconhecendo(false); setTermo(''); setSugestoes([]); }}>Cancelar itens</button>}
       </aside>
 
       {finalizando && !resultado && (
