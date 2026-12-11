@@ -272,7 +272,7 @@ function Varios({ video, camera, pronto, aoEscolher }) {
     try {
       const { reconhecerRecortes } = await import('../lib/reconhecimento.js');
       const res = await reconhecerRecortes(recortes, 3, setAndamento);
-      setItens(recortes.map((c, k) => ({ url: c.toDataURL('image/jpeg', 0.8), sugestoes: res[k], escolha: res[k].length ? 0 : -1 })));
+      setItens(recortes.map((c, k) => ({ url: c.toDataURL('image/jpeg', 0.8), sugestoes: res[k], escolha: -1 })));  // nada vai para a venda sem o operador clicar
       setFase('escolher');
     } catch (e) {
       avisar(e.message, 'erro');
@@ -292,6 +292,10 @@ function Varios({ video, camera, pronto, aoEscolher }) {
     setItens(resto);
     if (!resto.length) setFase('camera');
   }
+  // Clique no produto: seleciona para a venda; clique de novo: tira.
+  const alternar = (k, j) => setItens(itens.map((x, i) => (i === k ? { ...x, escolha: x.escolha === j ? -1 : j } : x)));
+  const selecionarPrimeiras = () => setItens(itens.map((x) => ({ ...x, escolha: x.sugestoes.length ? 0 : -1 })));
+  const limparSelecao = () => setItens(itens.map((x) => ({ ...x, escolha: -1 })));
   const grupos = agruparEscolhas(itens.map((i) => (i.escolha >= 0 ? i.sugestoes[i.escolha] : null)));
 
   function adicionarTodos() {
@@ -347,32 +351,32 @@ function Varios({ video, camera, pronto, aoEscolher }) {
         <div>
           <div className="rec-varios">
             {itens.map((it, k) => (
-              <div key={k} className="rec-item">
+              <div key={k} className={`rec-item${it.escolha >= 0 ? ' selecionado' : ''}`}>
                 <div className="rec-item-topo"><span className="rec-num">{k + 1}</span><img src={it.url} alt={`Item ${k + 1}`} />
                   <button type="button" className="btn btn-sec btn-peq rec-excluir" title="Excluir este item reconhecido" onClick={() => excluirItem(k)}>🗑 Excluir</button></div>
                 {!it.sugestoes.length && <p className="texto-fraco">Nada parecido entre as fotos cadastradas.</p>}
                 {it.sugestoes.map((p, j) => (
-                  <label key={p.id} className={`rec-opcao${it.escolha === j ? ' marcada' : ''}`}>
-                    <input type="radio" name={`rec-${k}`} checked={it.escolha === j} onChange={() => setItens(itens.map((x, i) => (i === k ? { ...x, escolha: j } : x)))} />
+                  <button type="button" key={p.id} aria-pressed={it.escolha === j} className={`rec-opcao${it.escolha === j ? ' marcada' : ''}`}
+                    title={it.escolha === j ? 'Clique de novo para tirar da venda' : 'Clique para levar este produto para a venda'}
+                    onClick={() => alternar(k, j)}>
+                    <span className="rec-check">{it.escolha === j ? '✓' : ''}</span>
                     <Miniatura caminho={p.foto} />
                     <span className="rec-texto"><span>{p.nome}</span><span><strong>{moeda(p.preco_venda)}</strong> <span className="texto-fraco">{Math.round(p.similaridade * 100)}%</span></span></span>
-                  </label>
+                  </button>
                 ))}
-                <label className={`rec-opcao${it.escolha === -1 ? ' marcada' : ''}`}>
-                  <input type="radio" name={`rec-${k}`} checked={it.escolha === -1} onChange={() => setItens(itens.map((x, i) => (i === k ? { ...x, escolha: -1 } : x)))} />
-                  <span className="texto-fraco">Nenhum (não adicionar)</span>
-                </label>
               </div>
             ))}
           </div>
           <div className="rec-resumo">
             {grupos.length ? grupos.map((g) => <div key={g.produto.id} className="rec-resumo-linha"><span><strong>{numero(g.quantidade)}×</strong> {g.produto.nome} <span className="texto-fraco">{moeda(g.produto.preco_venda)}</span></span>
               <button type="button" className="btn btn-sec btn-peq" title="Excluir este produto da lista" onClick={() => excluirProduto(g.produto.id)}>🗑</button></div>)
-              : <span className="texto-fraco">Nenhum item escolhido.</span>}
+              : <span className="texto-fraco">Clique no produto certo de cada item para levá-lo à venda.</span>}
           </div>
           <div className="rec-barra-acoes">
             <button type="button" className="btn btn-sec" onClick={() => setFase('marcar')}>Voltar e corrigir os quadros</button>
-            <button type="button" className="btn btn-pri" disabled={!grupos.length} onClick={adicionarTodos}>Adicionar todos ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
+            <button type="button" className="btn btn-sec" onClick={selecionarPrimeiras}>Selecionar a 1ª sugestão de todos</button>
+            {grupos.length > 0 && <button type="button" className="btn btn-sec" onClick={limparSelecao}>Limpar seleção</button>}
+            <button type="button" className="btn btn-pri" disabled={!grupos.length} onClick={adicionarTodos}>Adicionar selecionados à venda ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
           </div>
         </div>
       )}

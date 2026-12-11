@@ -597,8 +597,13 @@ button.cartao:hover { border-color: var(--marca); }
 .rec-excluir { margin-left: auto; white-space: nowrap; }
 .rec-resumo-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .rec-item-topo img { width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
-.rec-opcao { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-.rec-opcao.marcada { background: var(--superficie-2); outline: 1px solid var(--marca); }
+.rec-opcao { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  width: 100%; text-align: left; border: 1px solid var(--borda); background: var(--superficie); color: inherit; font: inherit; }
+.rec-opcao:hover { background: var(--superficie-2); }
+.rec-opcao.marcada { background: rgba(30, 142, 62, .14); border-color: #1e8e3e; outline: 2px solid #1e8e3e; }
+.rec-check { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--borda); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 13px; }
+.rec-opcao.marcada .rec-check { background: #1e8e3e; border-color: #1e8e3e; }
+.rec-item.selecionado { border-color: #1e8e3e; box-shadow: 0 0 0 1px #1e8e3e; }
 .rec-opcao .foto-mini { width: 36px; height: 36px; margin: 0; }
 .rec-resumo { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; }
 
