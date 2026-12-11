@@ -184,7 +184,7 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
           </div>
           <div>
             {sugestoes === null ? <p className="texto-fraco">As sugestões aparecem aqui.</p>
-              : !sugestoes.length ? <p className="texto-fraco">Nenhum produto com foto para comparar. Cadastre fotos em Produtos.</p>
+              : !sugestoes.length ? <p className="texto-fraco">Nenhum produto parecido. Aproxime o produto da câmera ou cadastre fotos dele em Produtos → 📷 Fotos e reconhecimento.</p>
                 : (
                   <>
                     <ol className="rec-lista">
