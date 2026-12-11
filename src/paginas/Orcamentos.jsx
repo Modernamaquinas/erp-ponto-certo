@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { supabase, api, ou } from '../lib/supabase.js';
-import { moeda, numero, data, hoje, somarDias } from '../lib/formato.js';
+import { moeda, numero, data, hoje, somarDias, normalizaBusca } from '../lib/formato.js';
 import { navegar } from '../lib/contexto.js';
 import { imprimirHtml } from '../lib/impressao.js';
 import { htmlOrcamento } from '../lib/documentos.js';
-import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Etiqueta, Detalhes, Aviso, useConsulta, useAvisar } from '../componentes/ui.jsx';
+import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Etiqueta, Detalhes, Aviso, useConsulta, useAtrasado, useAvisar } from '../componentes/ui.jsx';
 
 const POR_PAGINA = 50;
 export const STATUS_ORC = { aberto: ['info', 'Aberto'], convertido: ['ok', 'Virou venda'], cancelado: ['neutra', 'Cancelado'],
@@ -13,10 +13,11 @@ const STATUS = STATUS_ORC;
 export const TIPO_ORC = { prevenda: 'pré-venda', consignado: 'consignado', reserva: 'reserva' };
 
 export default function Orcamentos() {
-  const [f, setF] = useState({ de: somarDias(hoje(), -60), ate: hoje(), status: 'aberto', numero: '', tipo: '' });
+  const [f, setF] = useState({ de: somarDias(hoje(), -60), ate: hoje(), status: 'aberto', numero: '', tipo: '', cliente: '' });
   const [pagina, setPagina] = useState(1);
   const [aberto, setAberto] = useState(null);
   const mudar = (k) => (e) => { setPagina(1); setF((x) => ({ ...x, [k]: e.target.value })); };
+  const cliente = useAtrasado(f.cliente);
   const lista = useConsulta(async () => {
     const de = (pagina - 1) * POR_PAGINA;
     let q = supabase.from('orcamentos').select('*, clientes(nome), operadores(nome)', { count: 'exact' });
@@ -27,16 +28,26 @@ export default function Orcamentos() {
       if (f.status === 'aberto') q = q.in('status', ['aberto', 'consignado', 'reservado']);
       else if (f.status) q = q.eq('status', f.status);
       if (f.tipo) q = q.eq('tipo', f.tipo);
+      // nome do cliente: no cadastro (clientes.busca) ou digitado no orçamento/pré-venda (cliente_nome)
+      const palavras = normalizaBusca(cliente).split(/\s+/).map((p) => p.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+      if (palavras.length) {
+        let qc = supabase.from('clientes').select('id');
+        for (const p of palavras) qc = qc.ilike('busca', `%${p}%`);
+        const ids = ou(await qc.limit(300)).data.map((c) => c.id);
+        const porNome = `and(${palavras.map((p) => `cliente_nome.ilike.*${p}*`).join(',')})`;
+        q = q.or(ids.length ? `${porNome},cliente_id.in.(${ids.join(',')})` : porNome);
+      }
     }
     const r = ou(await q.order('data', { ascending: false }).order('id', { ascending: false }).range(de, de + POR_PAGINA - 1));
     return { dados: r.data, total: r.count };
-  }, [f, pagina]);
+  }, [f.de, f.ate, f.status, f.numero, f.tipo, cliente, pagina]);
 
   return (
     <Pagina titulo="Orçamentos" subtitulo="Orçamentos do balcão (os do DirectControl vêm pela sincronização)"
       acoes={<button type="button" className="btn btn-pri" onClick={() => navegar('/orcamento')}>Novo orçamento</button>}>
       <Filtros>
         <Campo rotulo="Nº"><input inputMode="numeric" value={f.numero} onChange={mudar('numero')} /></Campo>
+        <Campo rotulo="Cliente"><input value={f.cliente} onChange={mudar('cliente')} placeholder="Nome do cliente" /></Campo>
         <Campo rotulo="De"><input type="date" value={f.de} onChange={mudar('de')} /></Campo>
         <Campo rotulo="Até"><input type="date" value={f.ate} onChange={mudar('ate')} /></Campo>
         <Campo rotulo="Situação">
