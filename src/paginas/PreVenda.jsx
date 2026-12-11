@@ -140,14 +140,14 @@ function ClientePreVenda({ r, setR }) {
   const [focado, setFocado] = useState(false);
   const sug = useConsulta(async () => {
     if (r.cliente || busca.trim().length < 3) return { dados: [] };
-    let q = supabase.from('clientes').select('id, nome, cidades(nome, uf)').eq('ativo', true);
+    let q = supabase.from('clientes').select('id, nome, foto, cidades(nome, uf)').eq('ativo', true);
     for (const parte of busca.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean)) q = q.ilike('busca', `%${parte.replace(/[%_]/g, '')}%`);
     return { dados: ou(await q.order('nome').limit(6)).data };
   }, [busca, r.cliente]);
   if (r.cliente) {
     return (
       <div className="resumo-linha">
-        <span>Cliente: <strong>{r.cliente.nome}</strong> <span className="texto-fraco">(cadastrado)</span></span>
+        <span><Miniatura caminho={r.cliente.foto} ampliar titulo={r.cliente.nome} />Cliente: <strong>{r.cliente.nome}</strong> <span className="texto-fraco">(cadastrado)</span></span>
         <button type="button" className="btn btn-sec btn-peq" onClick={() => setR((x) => ({ ...x, cliente: null, nome: '' }))}>Trocar</button>
       </div>
     );
@@ -160,8 +160,8 @@ function ClientePreVenda({ r, setR }) {
       </Campo>
       {focado && (sug.dados || []).length > 0 && (
         <ul className="lista-escolha">
-          {sug.dados.map((c) => <li key={c.id}><button type="button" onClick={() => setR((x) => ({ ...x, cliente: { id: c.id, nome: c.nome } }))}>
-            {c.nome} {c.cidades && <span className="texto-fraco">({c.cidades.nome}/{c.cidades.uf})</span>}</button></li>)}
+          {sug.dados.map((c) => <li key={c.id}><button type="button" onClick={() => setR((x) => ({ ...x, cliente: { id: c.id, nome: c.nome, foto: c.foto } }))}>
+            <Miniatura caminho={c.foto} />{c.nome} {c.cidades && <span className="texto-fraco">({c.cidades.nome}/{c.cidades.uf})</span>}</button></li>)}
         </ul>
       )}
     </div>
