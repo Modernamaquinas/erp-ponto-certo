@@ -5,6 +5,7 @@ import { navegar, usePerfil, podeFinanceiro } from '../lib/contexto.js';
 import { imprimirNota, acaoAposEmitir, lerImpressora, salvarImpressora } from '../lib/impressao.js';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Etiqueta, Aviso, Detalhes, useConsulta, useAtrasado, useAvisar } from '../componentes/ui.jsx';
 import { Miniatura } from '../componentes/Foto.jsx';
+import ClienteRapido from '../componentes/ClienteRapido.jsx';
 
 // NFC-e (65) e NF-e (55) emitidas pelo ERP via Focus NFe. As notas do DirectControl continuam lá (Fase 1).
 const POR_PAGINA = 50;
@@ -207,8 +208,10 @@ export function BuscaProduto({ aoEscolher }) {
   );
 }
 
-export function BuscaCliente({ cliente, aoEscolher }) {
+// cadastrar: mostra "+ Novo cliente" (cadastro rápido, PDV) — o cliente criado já fica escolhido.
+export function BuscaCliente({ cliente, aoEscolher, cadastrar }) {
   const [termo, setTermo] = useState('');
+  const [novo, setNovo] = useState(false);
   const busca = useAtrasado(termo);
   const r = useConsulta(async () => {
     if (busca.trim().length < 2) return { dados: [] };
@@ -226,7 +229,14 @@ export function BuscaCliente({ cliente, aoEscolher }) {
   }
   return (
     <div className="busca-produto">
-      <Campo rotulo="Cliente (nome ou CPF/CNPJ)" largo><input value={termo} onChange={(e) => setTermo(e.target.value)} /></Campo>
+      <div className="busca-cliente-linha">
+        <Campo rotulo="Cliente (nome ou CPF/CNPJ)" largo><input value={termo} onChange={(e) => setTermo(e.target.value)} /></Campo>
+        {cadastrar && <button type="button" className="btn btn-sec btn-peq" title="Cadastro rápido de cliente" onClick={() => setNovo(true)}>+ Novo cliente</button>}
+      </div>
+      {cadastrar && busca.trim().length >= 2 && !r.carregando && !(r.dados || []).length && (
+        <p className="texto-fraco">Nenhum cliente encontrado. <button type="button" className="btn-link" onClick={() => setNovo(true)}>Cadastrar “{termo.trim()}”</button></p>
+      )}
+      {novo && <ClienteRapido termo={termo} aoFechar={() => setNovo(false)} aoCriar={(c) => { setNovo(false); setTermo(''); aoEscolher(c); }} />}
       {(r.dados || []).length > 0 && (
         <ul className="lista-escolha">
           {r.dados.map((c) => <li key={c.id}><button type="button" onClick={() => { aoEscolher(c); setTermo(''); }}>

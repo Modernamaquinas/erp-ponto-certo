@@ -252,7 +252,7 @@ function Carrinho({ op, modo, orcamentoId, editarId, aoBloquear }) {
 
       <aside className="pdv-lateral">
         {!cliente && nomeAvulso && <div className="resumo-linha"><span>Cliente da pré-venda: <strong>{nomeAvulso}</strong></span></div>}
-        <BuscaCliente cliente={cliente} aoEscolher={setCliente} />
+        <BuscaCliente cliente={cliente} aoEscolher={setCliente} cadastrar />
         {acerto && <Aviso tipo="alerta">{acerto.tipo === 'consignado' ? <>Acerto do <strong>consignado {acerto.id}</strong> de {acerto.cliente}: deixe em cada item a quantidade que o cliente <strong>ficou</strong>. O resto volta ao estoque.</>
           : <>Venda da <strong>reserva {acerto.id}</strong> ({acerto.cliente}): o que não for vendido volta ao estoque.</>}
           {devolvidos > 0 && <> Voltam ao estoque: <strong>{numero(devolvidos)}</strong> un.</>}</Aviso>}

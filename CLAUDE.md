@@ -132,6 +132,11 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
 - Novo cliente (037): botão "+ Novo cliente" em Clientes (admin/financeiro), campos `camposCliente` (exportados de ClienteDetalhe),
   foto tirada no próprio formulário (`FotoNova`, enviada por `enviarFoto` logo após o insert). CPF/CNPJ repetido é barrado e define
   o tipo de pessoa. Como o produto, cliente criado no ERP (id >= 1.000.000) não existe no DirectControl.
+- Cadastro rápido de cliente no PDV (038/039): "+ Novo cliente" na busca de cliente do PDV (`BuscaCliente cadastrar`,
+  `componentes/ClienteRapido.jsx`), para qualquer operador, também vendedor. Só nome, CPF/CNPJ, contato e endereço, gravados pela função
+  `cliente_rapido` (security definer; barra CPF/CNPJ repetido); limite, bloqueio e observações continuam em Clientes. A foto sobe antes
+  para `fotos/clientes/novo-*` (único caminho em que o vendedor pode enviar) e o caminho vai junto na função. O cliente criado já fica
+  escolhido na venda.
 - Fotos (032–035): bucket privado `fotos` do Supabase Storage (`src/componentes/Foto.jsx`). Cliente: uma foto (`clientes.foto`). Produto:
   várias em `produto_fotos`, a principal também em `produtos.foto` (miniaturas no PDV/pré-venda). Webcam ou arquivo, reduzidas a 1280 px JPEG.
   **Reconhecimento pela câmera** (teste, dez/2026): ao salvar, o navegador calcula o vetor da foto com DINOv2-small (`src/lib/reconhecimento.js`,

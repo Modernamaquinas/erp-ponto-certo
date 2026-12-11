@@ -614,3 +614,8 @@ button.cartao:hover { border-color: var(--marca); }
 
 /* ---------------------------------------------------------------- Novo cliente: prévia da foto antes de salvar */
 .foto-previa { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Cadastro rápido de cliente no PDV (038/039) */
+.busca-cliente-linha { display: flex; gap: 8px; align-items: flex-end; }
+.busca-cliente-linha > :first-child { flex: 1; min-width: 0; }
+.busca-cliente-linha .btn { white-space: nowrap; margin-bottom: 2px; }

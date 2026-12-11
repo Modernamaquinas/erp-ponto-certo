@@ -87,6 +87,13 @@ export async function enviarFoto(tabela, id, blob) {
   return caminho;
 }
 
+/** Foto de cliente novo do cadastro rápido do PDV: sobe antes do cadastro (o vendedor só pode enviar em clientes/novo-*, 039). */
+export async function enviarFotoClienteNovo(blob) {
+  const caminho = `clientes/novo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  ou(await supabase.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg' }));
+  return caminho;
+}
+
 /** Foto de um cadastro ainda não salvo (ex.: novo cliente): só guarda a imagem; quem salva chama enviarFoto depois. */
 export function FotoNova({ blob, aoMudar, rotulo = 'Foto' }) {
   const avisar = useAvisar();
