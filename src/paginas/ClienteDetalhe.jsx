@@ -5,6 +5,7 @@ import { usePerfil, podeFinanceiro, navegar, ASAAS_ATIVO } from '../lib/contexto
 import { STATUS_ORC } from './Orcamentos.jsx';
 import { Pagina, Campo, Tabela, Detalhes, Aviso, Etiqueta, useConsulta, useAvisar } from '../componentes/ui.jsx';
 import { situacaoTitulo } from './Receber.jsx';
+import Foto from '../componentes/Foto.jsx';
 import EditarCadastro, { validarDoc, validarCep } from '../componentes/EditarCadastro.jsx';
 
 export default function ClienteDetalhe({ id }) {
@@ -50,6 +51,7 @@ export default function ClienteDetalhe({ id }) {
       <div className="duas-colunas">
         <section className="painel-caixa">
           <h2>Cadastro</h2>
+          <Foto tabela="clientes" id={c.id} caminho={c.foto} podeEditar={fin} rotulo={c.nome} aoMudar={() => cli.recarregar()} />
           <Detalhes itens={[
             ['CPF/CNPJ', documento(c.cpf_cnpj)], ['RG/IE', c.rg_ie], ['Celular', telefone(c.celular)], ['Telefone', telefone(c.telefone)],
             ['E-mail', c.email], ['Contato', c.contato],

@@ -540,3 +540,13 @@ button.cartao:hover { border-color: var(--marca); }
 
 /* ---------------------------------------------------------------- PDV orçamento: validade e observação na mesma linha (botão de salvar mais para cima) */
 .pdv-orc-linha { display: grid; grid-template-columns: minmax(130px, 150px) 1fr; gap: 8px; }
+
+/* ---------------------------------------------------------------- Fotos de produto e cliente (webcam ou arquivo) */
+.foto-cadastro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
+.foto-quadro { width: 160px; height: 160px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--fundo);
+  display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--texto-3); font-size: 13px; }
+.foto-img { all: unset; cursor: zoom-in; width: 100%; height: 100%; }
+.foto-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.foto-video, .foto-ampliada { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #000; border-radius: 6px; }
+.foto-camera { margin-bottom: 8px; max-width: 360px; }

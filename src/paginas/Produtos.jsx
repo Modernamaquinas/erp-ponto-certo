@@ -3,6 +3,7 @@ import { supabase, ou } from '../lib/supabase.js';
 import { moeda, numero, data, filtrarBusca } from '../lib/formato.js';
 import { usePerfil, podeFinanceiro, navegar } from '../lib/contexto.js';
 import { Pagina, Filtros, Campo, Tabela, Paginacao, Modal, Detalhes, Etiqueta, useConsulta, useAtrasado } from '../componentes/ui.jsx';
+import Foto from '../componentes/Foto.jsx';
 import EditarCadastro from '../componentes/EditarCadastro.jsx';
 
 const POR_PAGINA = 50;
@@ -90,6 +91,7 @@ function DetalheProduto({ id, verCusto, aoFechar, aoAlterar }) {
       </>}>
       {editando && p && <EditarProduto p={p} aoFechar={() => setEditando(false)} aoSalvar={() => { setEditando(false); aoAlterar(); }} />}
       {!p ? <p>Carregando…</p> : <>
+        <Foto tabela="produtos" id={p.id} caminho={p.foto} podeEditar={verCusto} rotulo={p.nome} aoMudar={() => d.recarregar()} />
         <Detalhes itens={[
           ['Código', p.id], ['Código de barras', p.codigo_barras], ['Referência', p.referencia], ['Marca', p.marca], ['Unidade', p.unidade],
           ['Grupo', [p.grupos_produto?.nome, p.subgrupos_produto?.nome].filter(Boolean).join(' › ')],
