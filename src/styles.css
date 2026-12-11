@@ -571,6 +571,9 @@ button.cartao:hover { border-color: var(--marca); }
 .rec-lista button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px; border: 1px solid var(--borda);
   border-radius: 8px; background: var(--superficie); color: inherit; cursor: pointer; }
 .rec-lista button:hover { background: var(--superficie-2); }
+.rec-lista li { display: flex; align-items: stretch; gap: 6px; }
+.rec-lista button.rec-del { width: auto; flex: none; justify-content: center; padding: 8px 12px; font-size: 18px; color: var(--perigo, #c0392b); }
+.rec-limpar { margin-top: 8px; }
 .rec-lista .foto-mini { width: 56px; height: 56px; margin: 0; }
 .rec-num { font-weight: 700; color: var(--texto-3); width: 14px; }
 .rec-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

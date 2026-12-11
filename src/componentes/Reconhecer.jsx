@@ -168,15 +168,20 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
             {sugestoes === null ? <p className="texto-fraco">As sugestões aparecem aqui.</p>
               : !sugestoes.length ? <p className="texto-fraco">Nenhum produto com foto para comparar. Cadastre fotos em Produtos.</p>
                 : (
-                  <ol className="rec-lista">
-                    {sugestoes.map((p, k) => (
-                      <li key={p.id}><button type="button" onClick={() => escolher(p)}>
-                        <span className="rec-num">{k + 1}</span>
-                        <Miniatura caminho={p.foto} />
-                        <SugestaoTexto p={p} />
-                      </button></li>
-                    ))}
-                  </ol>
+                  <>
+                    <ol className="rec-lista">
+                      {sugestoes.map((p, k) => (
+                        <li key={p.id}><button type="button" onClick={() => escolher(p)}>
+                          <span className="rec-num">{k + 1}</span>
+                          <Miniatura caminho={p.foto} />
+                          <SugestaoTexto p={p} />
+                        </button>
+                        <button type="button" className="rec-del" title="Excluir esta sugestão da lista"
+                          onClick={() => setSugestoes(sugestoes.filter((x) => x.id !== p.id))}>🗑</button></li>
+                      ))}
+                    </ol>
+                    <button type="button" className="btn btn-sec btn-peq rec-limpar" onClick={() => setSugestoes(null)}>🗑 Excluir todas as sugestões</button>
+                  </>
                 )}
           </div>
         </div>
