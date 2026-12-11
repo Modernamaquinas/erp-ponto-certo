@@ -589,6 +589,7 @@ button.cartao:hover { border-color: var(--marca); }
 .rec-topo .foto-camera { margin: 0; }
 .rec-modos { display: inline-flex; gap: 4px; }
 .rec-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.rec-rodape-alvo { display: contents; }
 .rec-barra-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
 .rec-quadro { position: relative; cursor: crosshair; user-select: none; line-height: 0; border-radius: 6px; overflow: hidden; background: #000; }
 .rec-quadro img { width: 100%; max-height: 62vh; object-fit: contain; display: block; }

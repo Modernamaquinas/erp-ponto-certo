@@ -5,6 +5,7 @@
 //    escolhas iguais somam quantidade, "Adicionar todos". Nunca adiciona sem o operador confirmar.
 // aoEscolher(produto, quantidade) — quantidade numérica.
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { moeda, numero } from '../lib/formato.js';
 import { LARGURA_ANALISE, separarItens, recorteQuadrado, agruparEscolhas } from '../lib/separarItens.js';
 import { Modal, Etiqueta, useAvisar } from './ui.jsx';
@@ -66,6 +67,7 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
   const [modo, setModo] = useState(() => localStorage.getItem(CHAVE_MODO) || 'um');
   const [buscando, setBuscando] = useState(false);
   const [sugestoes, setSugestoes] = useState(null);
+  const [alvoRodape, setAlvoRodape] = useState(null);
 
   useEffect(() => {
     import('../lib/reconhecimento.js').then((m) => m.carregarModelo(setProgresso))
@@ -153,7 +155,11 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
           {buscando ? 'Reconhecendo…' : 'Reconhecer (Espaço)'}</button>
         <button type="button" className="btn btn-ok rec-selecionar" disabled={!marcados.length} onClick={selecionarItens}>
           ✓ Selecionar itens ({marcados.length})</button>
-      </> : <button type="button" className="btn btn-sec" onClick={aoFechar}>Concluir</button>}>
+      </> : <>
+        <button type="button" className="btn btn-sec" onClick={aoFechar}>Concluir</button>
+        {/* no modo vários, os botões da escolha (Selecionar itens…) aparecem aqui, no rodapé fixo da janela */}
+        <span ref={setAlvoRodape} className="rec-rodape-alvo" />
+      </>}>
       <div className="rec-topo">
         <div className="rec-modos" role="radiogroup" aria-label="Modo">
           <button type="button" role="radio" aria-checked={modo === 'um'} className={`btn btn-peq ${modo === 'um' ? 'btn-pri' : 'btn-sec'}`} onClick={() => trocarModo('um')}>Um item</button>
@@ -200,7 +206,7 @@ export default function Reconhecer({ aoEscolher, aoFechar }) {
           </div>
         </div>
       ) : (
-        <Varios video={video} camera={camera} pronto={pronto} aoEscolher={aoEscolher} />
+        <Varios video={video} camera={camera} pronto={pronto} aoEscolher={aoEscolher} alvoRodape={alvoRodape} />
       )}
     </Modal>
   );
@@ -215,7 +221,7 @@ function SugestaoTexto({ p }) {
 }
 
 // ---------------------------------------------------------------- vários itens na mesma imagem
-function Varios({ video, camera, pronto, aoEscolher }) {
+function Varios({ video, camera, pronto, aoEscolher, alvoRodape }) {
   const avisar = useAvisar();
   const [fundo, setFundo] = useState(null);
   const [fase, setFase] = useState('camera'); // camera | marcar | escolher
@@ -389,9 +395,14 @@ function Varios({ video, camera, pronto, aoEscolher }) {
           <div className="rec-barra-acoes">
             <button type="button" className="btn btn-sec" onClick={() => setFase('marcar')}>Voltar e corrigir os quadros</button>
             <button type="button" className="btn btn-sec" onClick={selecionarPrimeiras}>Selecionar a 1ª sugestão de todos</button>
-            {grupos.length > 0 && <button type="button" className="btn btn-sec" onClick={limparSelecao}>Limpar seleção</button>}
-            <button type="button" className="btn btn-pri" disabled={!grupos.length} onClick={adicionarTodos}>✓ Selecionar itens ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
           </div>
+          {(() => {
+            const botoes = <>
+              {grupos.length > 0 && <button type="button" className="btn btn-sec" onClick={limparSelecao}>Desmarcar</button>}
+              <button type="button" className="btn rec-selecionar" disabled={!grupos.length} onClick={adicionarTodos}>✓ Selecionar itens ({grupos.reduce((s, g) => s + g.quantidade, 0)})</button>
+            </>;
+            return alvoRodape ? createPortal(botoes, alvoRodape) : <div className="rec-barra-acoes">{botoes}</div>;
+          })()}
         </div>
       )}
     </div>
