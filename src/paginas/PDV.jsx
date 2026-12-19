@@ -341,7 +341,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
   const [ent, setEnt] = useState({ nome: '', telefone: '', data: hoje(), horario: '', cpf: '', salvarCliente: true });
   const setE = (k) => (e) => setEnt((x) => ({ ...x, [k]: e.target.value }));
   // Endereço completo do cliente novo (frete sem cliente cadastrado): a NFC-e de entrega exige rua, número, bairro, cidade e CEP.
-  const [end, setEnd] = useState({ cep: '', rua: '', numero: '', bairro: '', cidade_id: null, cidade: '' });
+  const [end, setEnd] = useState({ cep: '', rua: '', numero: '', bairro: '', cidade_id: null, cidade: '', uf: '', nomeCidade: '' });
   const setEndC = (k) => (e) => setEnd((x) => ({ ...x, [k]: e.target.value }));
   const [buscandoCep, setBuscandoCep] = useState(false);
   async function buscarCep() {
@@ -351,8 +351,11 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
     try {
       const r = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
       if (r.erro) throw new Error('CEP não encontrado');
-      const cid = r.ibge ? ou(await supabase.from('cidades').select('id, nome, uf').eq('ibge', Number(r.ibge)).limit(1)).data[0] : null;
-      setEnd((x) => ({ ...x, rua: x.rua || r.logradouro || '', bairro: x.bairro || r.bairro || '', cidade_id: cid?.id || null, cidade: cid ? `${cid.nome}/${cid.uf}` : `${r.localidade}/${r.uf}` }));
+      // o mesmo código IBGE vale para a cidade e os distritos dela: fica com a de mesmo nome (senão a 1ª cadastrada)
+      const doIbge = r.ibge ? ou(await supabase.from('cidades').select('id, nome, uf').eq('ibge', Number(r.ibge)).order('id')).data : [];
+      const cid = doIbge.find((c) => c.nome === semAcento(r.localidade).toUpperCase()) || doIbge[0] || null;
+      setEnd((x) => ({ ...x, rua: x.rua || r.logradouro || '', bairro: x.bairro || r.bairro || '', cidade_id: cid?.id || null, cidade: cid ? `${cid.nome}/${cid.uf}` : `${r.localidade}/${r.uf}`, uf: cid?.uf || '', nomeCidade: cid?.nome || '' }));
+      setCepAuto(false); setCepsAchados([]);
       if (!cid) avisar(`Cidade ${r.localidade}/${r.uf} não está na tabela de cidades do ERP.`, 'erro');
     } catch (e) {
       avisar(`CEP: ${e.message}. Confira o número.`, 'erro');
@@ -360,6 +363,58 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
       setBuscandoCep(false);
     }
   }
+  // Cidade digitada à mão (com sugestões da tabela de cidades) — começa com a cidade da loja (Caxias do Sul, IBGE 4305108)
+  const [cidadesSug, setCidadesSug] = useState([]);
+  const [cepsAchados, setCepsAchados] = useState([]);
+  const [cepAuto, setCepAuto] = useState(false); // o CEP foi achado pela rua + cidade (pode ser trocado se mudar a rua)
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  useEffect(() => {
+    supabase.from('cidades').select('id, nome, uf').eq('ibge', 4305108).eq('nome', 'CAXIAS DO SUL').maybeSingle()
+      .then(({ data: c }) => { if (c) setEnd((x) => (x.cidade ? x : { ...x, cidade_id: c.id, cidade: `${c.nome}/${c.uf}`, uf: c.uf, nomeCidade: c.nome })); });
+  }, []);
+  async function digitarCidade(e) {
+    const v = e.target.value;
+    const alvo = semAcento(v).toUpperCase().trim();
+    const achada = cidadesSug.find((c) => `${c.nome}/${c.uf}` === alvo || (c.nome === alvo && c.uf === 'RS'));
+    // trocou a cidade: o CEP e o bairro achados para a cidade anterior não valem mais
+    setEnd((x) => ({ ...x, cidade: v, cidade_id: achada?.id || null, uf: achada?.uf || '', nomeCidade: achada?.nome || '',
+      ...(cepAuto ? { cep: '', bairro: '' } : {}) }));
+    if (cepAuto) { setCepAuto(false); setCepsAchados([]); }
+    const termo = semAcento(v.split('/')[0]).trim();
+    if (achada || termo.length < 3) return;
+    const { data: l } = await supabase.from('cidades').select('id, nome, uf').ilike('nome', `${termo}%`).order('nome').limit(30);
+    // as do RS primeiro (clientes da loja)
+    const sug = (l || []).sort((a, b) => (a.uf === 'RS' ? 0 : 1) - (b.uf === 'RS' ? 0 : 1)).slice(0, 12);
+    setCidadesSug(sug);
+    // nome digitado inteiro de uma cidade do RS: já aceita, sem precisar clicar na sugestão
+    const exata = sug.find((c) => c.nome === alvo && c.uf === 'RS');
+    if (exata) setEnd((x) => (semAcento(x.cidade).toUpperCase().trim() === alvo ? { ...x, cidade_id: exata.id, uf: exata.uf, nomeCidade: exata.nome } : x));
+  }
+  // Rua + cidade → CEP automático (ViaCEP por endereço). Cidade de CEP único devolve o CEP geral.
+  useEffect(() => {
+    const rua = semAcento(end.rua).replace(/[^\w\s]/g, ' ').trim();
+    if (!end.cidade_id || !end.uf || rua.length < 3 || (end.cep && !cepAuto)) return undefined;
+    const t = setTimeout(async () => {
+      try {
+        const url = `https://viacep.com.br/ws/${end.uf}/${encodeURIComponent(semAcento(end.nomeCidade))}/${encodeURIComponent(rua)}/json/`;
+        let l = await (await fetch(url)).json();
+        if (!Array.isArray(l)) l = [];
+        const ruas = l.filter((r) => !r.unidade); // tira agências/caixas postais
+        const lista = ruas.length ? ruas : l;
+        const bairro = semAcento(end.bairro).toUpperCase().trim();
+        const doBairro = bairro ? lista.filter((r) => semAcento(r.bairro).toUpperCase() === bairro) : [];
+        const escolha = lista.length === 1 ? lista[0] : doBairro.length === 1 ? doBairro[0] : null;
+        if (escolha) {
+          setEnd((x) => ({ ...x, cep: escolha.cep, bairro: x.bairro || escolha.bairro || '', rua: x.rua }));
+          setCepAuto(true); setCepsAchados([]);
+        } else {
+          setCepsAchados(lista.slice(0, 15));
+          if (cepAuto) setEnd((x) => ({ ...x, cep: '' }));
+        }
+      } catch { setCepsAchados([]); }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [end.rua, end.cidade_id, end.bairro]); // eslint-disable-line react-hooks/exhaustive-deps
   const textoEnd = () => [[end.rua, end.numero].filter(Boolean).join(', '), end.bairro, end.cidade].filter(Boolean).join(' - ');
   async function marcarEntrega(v) {
     setEntrega(v);
@@ -412,9 +467,8 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
     if (num(frete) > 0 && !cliente) {
       if (!entrega) return avisar('Venda com frete: marque 🚚 Entrega e preencha o CPF e o endereço do cliente.', 'erro');
       if (!docValido(ent.cpf.replace(/\D/g, ''))) return avisar('Venda com frete: informe o CPF/CNPJ do cliente (a nota de entrega leva o documento dele).', 'erro');
-      if (end.cep.replace(/\D/g, '').length !== 8) return avisar('Venda com frete: informe o CEP do cliente.', 'erro');
       if (!end.rua.trim() || !end.numero.trim() || !end.bairro.trim()) return avisar('Venda com frete: preencha rua, número e bairro do cliente.', 'erro');
-      if (!end.cidade_id) return avisar('Venda com frete: a cidade não foi encontrada pelo CEP. Confira o CEP.', 'erro');
+      if (!end.cidade_id) return avisar('Venda com frete: escolha a cidade na lista de sugestões (ou digite o CEP).', 'erro');
     }
     if (descPerc > Number(op.desconto_maximo) + 0.001) return avisar(`Desconto acima do máximo de ${numero(op.desconto_maximo)}% para ${op.nome}.`, 'erro');
     setEnviando(true);
@@ -485,11 +539,24 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
           {!cliente && (num(frete) > 0 || ent.cpf.replace(/\D/g, '').length > 0) && (
             <div className="pdv-entrega-end">
               <strong className="pdv-entrega-end-tit">Endereço do cliente{num(frete) > 0 ? ' (obrigatório com frete)' : ''}</strong>
-              <Campo rotulo="CEP"><input value={end.cep} onChange={setEndC('cep')} onBlur={buscarCep} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscarCep(); } }} inputMode="numeric" maxLength={9} placeholder="95000-000" /></Campo>
+              <Campo rotulo="Cidade">
+                <input value={end.cidade} onChange={digitarCidade} list="pdv-cidades" placeholder="Digite a cidade" className={end.cidade && !end.cidade_id ? 'input-erro' : undefined} />
+                <datalist id="pdv-cidades">{cidadesSug.map((c) => <option key={c.id} value={`${c.nome}/${c.uf}`} />)}</datalist>
+              </Campo>
               <Campo rotulo="Rua" largo><input value={end.rua} onChange={setEndC('rua')} maxLength={120} placeholder={buscandoCep ? 'Buscando CEP…' : 'Rua / avenida'} /></Campo>
               <Campo rotulo="Número"><input value={end.numero} onChange={setEndC('numero')} maxLength={20} /></Campo>
               <Campo rotulo="Bairro"><input value={end.bairro} onChange={setEndC('bairro')} maxLength={60} /></Campo>
-              <Campo rotulo="Cidade"><input value={end.cidade} readOnly placeholder="pelo CEP" className={end.cidade && !end.cidade_id ? 'input-erro' : undefined} /></Campo>
+              <Campo rotulo={cepAuto ? 'CEP (achado pela rua)' : 'CEP (se souber)'}>
+                <input value={end.cep} onChange={(e) => { setCepAuto(false); setEndC('cep')(e); }} onBlur={buscarCep} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscarCep(); } }} inputMode="numeric" maxLength={9} placeholder="automático" /></Campo>
+              {cepsAchados.length > 1 && (
+                <Campo rotulo="Vários CEPs nessa rua: escolha pelo bairro" largo>
+                  <select value="" onChange={(e) => { const r = cepsAchados[Number(e.target.value)]; if (r) { setEnd((x) => ({ ...x, cep: r.cep, bairro: r.bairro || x.bairro })); setCepAuto(true); setCepsAchados([]); } }}>
+                    <option value="">— escolha —</option>
+                    {cepsAchados.map((r, k) => <option key={k} value={k}>{r.cep} — {r.bairro}{r.complemento ? ` (${r.complemento})` : ''}</option>)}
+                  </select>
+                </Campo>
+              )}
+              {end.cidade && !end.cidade_id && <span className="texto-erro pdv-entrega-end-tit">Escolha a cidade na lista que aparece ao digitar.</span>}
             </div>
           )}
           {!cliente && ent.cpf.replace(/\D/g, '').length > 0 && num(frete) <= 0 && (
