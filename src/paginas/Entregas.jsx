@@ -94,7 +94,7 @@ export default function Entregas() {
 
 function DetalheEntrega({ e, botao, aoFechar }) {
   const itens = useConsulta(async () => {
-    const r = ou(await supabase.from('venda_itens').select('item, descricao, quantidade, produtos(descricao, unidade)').eq('venda_id', e.id).order('item'));
+    const r = ou(await supabase.from('venda_itens').select('item, descricao, quantidade, produtos(nome, unidade)').eq('venda_id', e.id).order('item'));
     return { dados: r.data };
   }, [e.id]);
   const mapa = e.endereco_entrega ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.endereco_entrega)}` : null;
@@ -123,7 +123,7 @@ function DetalheEntrega({ e, botao, aoFechar }) {
       <Tabela carregando={itens.carregando} erro={itens.erro} linhas={itens.dados} chave="item"
         colunas={[
           { titulo: 'Qtd.', alinhar: 'dir', render: (i) => `${numero(i.quantidade)} ${i.produtos?.unidade || ''}` },
-          { titulo: 'Produto', render: (i) => i.produtos?.descricao || i.descricao || '' },
+          { titulo: 'Produto', render: (i) => i.descricao || i.produtos?.nome || '' },
         ]} />
     </Modal>
   );
