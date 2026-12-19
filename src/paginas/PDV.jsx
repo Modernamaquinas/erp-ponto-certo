@@ -340,6 +340,27 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
   const [entrega, setEntrega] = useState(false);
   const [ent, setEnt] = useState({ nome: '', telefone: '', data: hoje(), horario: '', cpf: '', salvarCliente: true });
   const setE = (k) => (e) => setEnt((x) => ({ ...x, [k]: e.target.value }));
+  // Endereço completo do cliente novo (frete sem cliente cadastrado): a NFC-e de entrega exige rua, número, bairro, cidade e CEP.
+  const [end, setEnd] = useState({ cep: '', rua: '', numero: '', bairro: '', cidade_id: null, cidade: '' });
+  const setEndC = (k) => (e) => setEnd((x) => ({ ...x, [k]: e.target.value }));
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  async function buscarCep() {
+    const cep = end.cep.replace(/\D/g, '');
+    if (cep.length !== 8) return;
+    setBuscandoCep(true);
+    try {
+      const r = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+      if (r.erro) throw new Error('CEP não encontrado');
+      const cid = r.ibge ? ou(await supabase.from('cidades').select('id, nome, uf').eq('ibge', Number(r.ibge)).limit(1)).data[0] : null;
+      setEnd((x) => ({ ...x, rua: x.rua || r.logradouro || '', bairro: x.bairro || r.bairro || '', cidade_id: cid?.id || null, cidade: cid ? `${cid.nome}/${cid.uf}` : `${r.localidade}/${r.uf}` }));
+      if (!cid) avisar(`Cidade ${r.localidade}/${r.uf} não está na tabela de cidades do ERP.`, 'erro');
+    } catch (e) {
+      avisar(`CEP: ${e.message}. Confira o número.`, 'erro');
+    } finally {
+      setBuscandoCep(false);
+    }
+  }
+  const textoEnd = () => [[end.rua, end.numero].filter(Boolean).join(', '), end.bairro, end.cidade].filter(Boolean).join(' - ');
   async function marcarEntrega(v) {
     setEntrega(v);
     if (v) await enderecoDoCliente();
@@ -380,28 +401,37 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
     if (nfe && !cliente) return avisar('NF-e exige cliente cadastrado: escolha o cliente ao lado (com CPF/CNPJ e endereço).', 'erro');
     if (num(frete) < 0) return avisar('Frete inválido.', 'erro');
     if (entrega) {
-      if (!endereco.trim()) return avisar('Entrega: informe o endereço.', 'erro');
+      if (!endereco.trim() && !textoEnd()) return avisar('Entrega: informe o endereço.', 'erro');
       if (!cliente && !ent.nome.trim()) return avisar('Entrega: informe o nome de quem recebe.', 'erro');
       if (!cliente && ent.telefone.replace(/\D/g, '').length < 10) return avisar('Entrega: informe o telefone com DDD.', 'erro');
       if (ent.data && ent.data < hoje()) return avisar('Entrega: a data já passou.', 'erro');
       const docEnt = ent.cpf.replace(/\D/g, '');
       if (!cliente && docEnt && !docValido(docEnt)) return avisar('Entrega: CPF (11 dígitos) ou CNPJ (14) inválido. Confira os números.', 'erro');
     }
-    if (num(frete) > 0 && !cliente) return avisar('Venda com frete precisa do cliente cadastrado: a nota de entrega leva o CPF/CNPJ e o endereço dele.', 'erro');
+    // Frete sem cliente cadastrado: cadastra o cliente (CPF + endereço completo) antes de transmitir a nota
+    if (num(frete) > 0 && !cliente) {
+      if (!entrega) return avisar('Venda com frete: marque 🚚 Entrega e preencha o CPF e o endereço do cliente.', 'erro');
+      if (!docValido(ent.cpf.replace(/\D/g, ''))) return avisar('Venda com frete: informe o CPF/CNPJ do cliente (a nota de entrega leva o documento dele).', 'erro');
+      if (end.cep.replace(/\D/g, '').length !== 8) return avisar('Venda com frete: informe o CEP do cliente.', 'erro');
+      if (!end.rua.trim() || !end.numero.trim() || !end.bairro.trim()) return avisar('Venda com frete: preencha rua, número e bairro do cliente.', 'erro');
+      if (!end.cidade_id) return avisar('Venda com frete: a cidade não foi encontrada pelo CEP. Confira o CEP.', 'erro');
+    }
     if (descPerc > Number(op.desconto_maximo) + 0.001) return avisar(`Desconto acima do máximo de ${numero(op.desconto_maximo)}% para ${op.nome}.`, 'erro');
     setEnviando(true);
     try {
       // Entrega de cliente sem cadastro, com CPF: confirma e salva no cadastro de clientes (ou usa o que já existe com esse CPF)
       let novoCliente = null;
       const docEnt = ent.cpf.replace(/\D/g, '');
-      if (entrega && !cliente && docEnt && ent.salvarCliente) {
+      const obrigaCadastro = num(frete) > 0 && !cliente;
+      if (entrega && !cliente && docEnt && (ent.salvarCliente || obrigaCadastro)) {
         const existente = ou(await supabase.from('clientes').select('id, nome, cpf_cnpj').eq('cpf_cnpj', docEnt).limit(1)).data[0];
         if (existente) {
           if (!window.confirm(`O CPF/CNPJ ${documento(docEnt)} já está cadastrado em ${existente.nome} (cliente ${existente.id}). Usar esse cadastro nesta venda?`)) { setEnviando(false); return; }
           novoCliente = existente;
         } else {
           if (!window.confirm(`Salvar ${ent.nome.trim().toUpperCase()} (${documento(docEnt)}) no cadastro de clientes, com o telefone e o endereço da entrega?`)) { setEnviando(false); return; }
-          const id = ou(await supabase.rpc('cliente_rapido', { p: { nome: ent.nome.trim(), cpf_cnpj: docEnt, celular: ent.telefone, endereco: endereco.trim() } })).data;
+          const comEnd = end.rua.trim() ? { cep: end.cep, endereco: end.rua.trim(), numero: end.numero.trim(), bairro: end.bairro.trim(), cidade_id: end.cidade_id } : { endereco: endereco.trim() };
+          const id = ou(await supabase.rpc('cliente_rapido', { p: { nome: ent.nome.trim(), cpf_cnpj: docEnt, celular: ent.telefone, ...comEnd } })).data;
           novoCliente = { id, nome: ent.nome.trim().toUpperCase(), cpf_cnpj: docEnt };
           avisar(`Cliente ${novoCliente.nome} salvo no cadastro (código ${id}).`);
         }
@@ -409,7 +439,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
       const pagamentos = pags.filter((p) => efetivo(p) > 0).map((p) => ({ forma: p.forma, valor: efetivo(p),
         ...(p.forma === 'crediario' ? { parcelas: Number(p.parcelas) || 1, primeiro_vencimento: p.primeiro_vencimento } : {}) }));
       const dadosEntrega = entrega ? { nome: ent.nome.trim() || cliente?.nome || '', telefone: ent.telefone.trim(), data: ent.data || null, horario: ent.horario.trim() } : null;
-      const extra = { frete: num(frete), endereco_entrega: endereco.trim() || undefined, documento_fiscal: docFiscal, entrega: dadosEntrega || undefined };
+      const extra = { frete: num(frete), endereco_entrega: endereco.trim() || textoEnd() || undefined, documento_fiscal: docFiscal, entrega: dadosEntrega || undefined };
       const cpfNota = nfe ? undefined : cpf.replace(/\D/g, '') || docEnt || undefined;
       const r = await enviar({ pagamentos, cpf: cpfNota, ...extra, ...(novoCliente ? { cliente_id: novoCliente.id, cliente_nome: undefined } : {}) });
       aoConcluir(r, pagamentos, { frete: extra.frete, endereco: extra.endereco_entrega, entrega: dadosEntrega, documento_fiscal: docFiscal });
@@ -435,7 +465,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
           <input inputMode="decimal" value={descGeral} onChange={(e) => setDescGeral(e.target.value)} placeholder="0,00" />
         </Campo>
         <Campo rotulo="Frete em R$ (opcional)">
-          <input inputMode="decimal" value={frete} onChange={(e) => setFrete(e.target.value)} onFocus={enderecoDoCliente} placeholder="0,00" />
+          <input inputMode="decimal" value={frete} onChange={(e) => { setFrete(e.target.value); if (!cliente && num(e.target.value) > 0 && !entrega) setEntrega(true); }} onFocus={enderecoDoCliente} placeholder="0,00" />
         </Campo>
         <Campo rotulo="Endereço (opcional)" largo>
           <input value={endereco} onChange={(e) => setEndereco(e.target.value)} maxLength={300} placeholder="Rua, número, bairro, cidade, ponto de referência" />
@@ -452,7 +482,17 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
           <Campo rotulo="Data da entrega"><input type="date" value={ent.data} min={hoje()} onChange={setE('data')} /></Campo>
           <Campo rotulo="Horário"><input value={ent.horario} onChange={setE('horario')} maxLength={30} placeholder="ex.: 14h às 16h" list="pdv-horarios" />
             <datalist id="pdv-horarios"><option value="Manhã" /><option value="Tarde" /><option value="8h às 10h" /><option value="10h às 12h" /><option value="13h30 às 15h30" /><option value="15h30 às 18h" /></datalist></Campo>
-          {!cliente && ent.cpf.replace(/\D/g, '').length > 0 && (
+          {!cliente && (num(frete) > 0 || ent.cpf.replace(/\D/g, '').length > 0) && (
+            <div className="pdv-entrega-end">
+              <strong className="pdv-entrega-end-tit">Endereço do cliente{num(frete) > 0 ? ' (obrigatório com frete)' : ''}</strong>
+              <Campo rotulo="CEP"><input value={end.cep} onChange={setEndC('cep')} onBlur={buscarCep} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscarCep(); } }} inputMode="numeric" maxLength={9} placeholder="95000-000" /></Campo>
+              <Campo rotulo="Rua" largo><input value={end.rua} onChange={setEndC('rua')} maxLength={120} placeholder={buscandoCep ? 'Buscando CEP…' : 'Rua / avenida'} /></Campo>
+              <Campo rotulo="Número"><input value={end.numero} onChange={setEndC('numero')} maxLength={20} /></Campo>
+              <Campo rotulo="Bairro"><input value={end.bairro} onChange={setEndC('bairro')} maxLength={60} /></Campo>
+              <Campo rotulo="Cidade"><input value={end.cidade} readOnly placeholder="pelo CEP" className={end.cidade && !end.cidade_id ? 'input-erro' : undefined} /></Campo>
+            </div>
+          )}
+          {!cliente && ent.cpf.replace(/\D/g, '').length > 0 && num(frete) <= 0 && (
             <label className="campo-check pdv-entrega-salvar">
               <input type="checkbox" checked={ent.salvarCliente} onChange={(e) => setEnt((x) => ({ ...x, salvarCliente: e.target.checked }))} />
               Salvar no cadastro de clientes ao finalizar (nome, CPF, telefone e endereço)
@@ -462,7 +502,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
         </div>
       )}
       {descPerc > Number(op.desconto_maximo) + 0.001 && <Aviso tipo="erro">Desconto de {numero(descPerc.toFixed(2))}% acima do permitido para {op.nome}.</Aviso>}
-      {num(frete) > 0 && !cliente && <Aviso tipo="erro">Com frete, escolha o cliente cadastrado: a SEFAZ exige o CPF/CNPJ e o endereço dele na nota de entrega.</Aviso>}
+      {num(frete) > 0 && !cliente && <Aviso>Com frete, a SEFAZ exige o CPF/CNPJ e o endereço completo do cliente na nota. Preencha acima: ao concluir, o cliente é <strong>cadastrado primeiro</strong> e a nota sai em seguida.</Aviso>}
       {entrega && !num(frete) && !cliente && <p className="texto-fraco">Sem frete, a entrega vai só na observação da nota e no comprovante (que sai com o quadro de entrega para o entregador).</p>}
       {num(frete) > 0 && cliente && !nfe && <p className="texto-fraco">Com frete, a NFC-e sai como entrega a domicílio para o endereço do cadastro de {cliente.nome}; o frete soma no total.</p>}
       <h3 className="pdv-subtitulo">Pagamento</h3>
