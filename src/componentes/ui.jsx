@@ -38,10 +38,22 @@ export function ProvedorAvisos({ children }) {
     setLista((l) => [...l, { id, texto, tipo }]);
     setTimeout(() => setLista((l) => l.filter((a) => a.id !== id)), tipo === 'erro' ? 8000 : 4000);
   }, []);
+  // As janelas (<dialog>.showModal) ficam numa "camada do topo" acima de qualquer z-index. Para o aviso aparecer NA FRENTE
+  // da janela aberta, a caixa de avisos também entra nessa camada (popover) e é reaberta a cada aviso novo, ficando por cima.
+  const caixa = useRef(null);
+  const qtd = lista.length;
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el || typeof el.showPopover !== 'function') return;
+    try {
+      if (el.matches(':popover-open')) el.hidePopover();
+      if (qtd) el.showPopover();
+    } catch { /* navegador sem popover: fica como antes */ }
+  }, [qtd, lista]);
   return (
     <AvisosCtx.Provider value={avisar}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
+      <div ref={caixa} popover="manual" className="toasts" role="status" aria-live="polite">
         {lista.map((a) => <div key={a.id} className={`toast toast-${a.tipo}`}>{a.texto}</div>)}
       </div>
     </AvisosCtx.Provider>

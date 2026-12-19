@@ -224,6 +224,9 @@ button.cartao:hover { border-color: var(--marca); }
 
 /* ---------------------------------------------------------------- avisos flutuantes */
 .toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 32px)); }
+/* como popover (camada do topo, na frente das janelas): tira o visual padrão do navegador */
+.toasts[popover] { inset: auto 16px 16px auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit; }
+.toasts[popover]:not(:popover-open) { display: none; }
 .toast { padding: 12px 14px; border-radius: var(--raio); background: var(--grafite); color: #fff; box-shadow: var(--sombra); border-left: 4px solid var(--ok); }
 .toast-erro { border-left-color: #ff6b5e; }
 
