@@ -170,6 +170,13 @@ main { padding: 24px 28px 48px; max-width: 1400px; }
 .etiqueta-alerta { background: var(--alerta-fundo); color: var(--alerta); border-color: transparent; }
 .etiqueta-erro { background: var(--erro-fundo); color: var(--erro); border-color: transparent; }
 .etiqueta-marca { background: var(--marca-suave); color: var(--marca); border-color: transparent; }
+.selo-entrega { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 0; cursor: pointer; white-space: nowrap; font-family: inherit; }
+span.selo-entrega { cursor: default; }
+.selo-pendente { background: #facc15; color: #422006; }
+.selo-pendente:hover { background: #eab308; }
+.selo-entregue { background: #22a55a; color: #fff; }
+button.selo-entregue:hover { background: #1b8a4a; }
+.faixa-entregas { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 10px 14px; border-radius: var(--raio); border: 1px solid #eab308; background: #fef08a; color: #422006; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 14px; }
 .etiquetas { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 
 .aviso { padding: 12px 14px; border-radius: var(--raio); background: var(--info-fundo); color: var(--texto); border-left: 4px solid var(--info); }
