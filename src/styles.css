@@ -654,3 +654,16 @@ button.cartao:hover { border-color: var(--marca); }
 .pdv-entrega-salvar { flex-basis: 100%; font-size: 13px; }
 .pdv-entrega-end { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; border-top: 1px dashed var(--info); }
 .pdv-entrega-end-tit { flex-basis: 100%; font-size: 13px; }
+
+/* Preços de fornecedores (/compras/precos) e cotação na lista de compras */
+.acoes-linha { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.busca-forn { position: relative; max-width: 560px; }
+.busca-forn-lista { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); box-shadow: var(--sombra); position: absolute; left: 0; right: 0; z-index: 5; max-height: 320px; overflow-y: auto; }
+.busca-forn-lista button { width: 100%; text-align: left; background: none; border: 0; padding: 8px; border-radius: 6px; cursor: pointer; color: var(--texto); }
+.busca-forn-lista button:hover { background: var(--superficie-2); }
+.cot-select { max-width: 260px; font-size: 12px; padding: 2px 4px; }
+.cot-economia { color: var(--ok); font-size: 12px; white-space: nowrap; }
+.cot-mais-caro { color: var(--erro); font-size: 12px; white-space: nowrap; }
+.modo-lista { display: inline-flex; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; }
+.modo-lista button { background: var(--superficie); border: 0; padding: 6px 12px; cursor: pointer; color: var(--texto); }
+.modo-lista button.ativo { background: var(--marca); color: #fff; }

@@ -29,6 +29,7 @@ import Vendas from './paginas/Vendas.jsx';
 import Compras from './paginas/Compras.jsx';
 import Usuarios from './paginas/Usuarios.jsx';
 import Entregas from './paginas/Entregas.jsx';
+import PrecosFornecedores from './paginas/PrecosFornecedores.jsx';
 import AvisosEntrega from './componentes/AvisosEntrega.jsx';
 import { desativarAvisos } from './lib/avisos.js';
 
@@ -61,6 +62,7 @@ const MENU = [
     { rota: '/compras', rotulo: 'Notas de Compra', icone: '⎘' },
     { rota: '/compras/entrada', rotulo: 'Entrada de nota (XML)', icone: '⇩', fin: true },
     { rota: '/compras/lista', rotulo: 'Lista de compras', icone: '☰', fin: true },
+    { rota: '/compras/precos', rotulo: 'Preços de fornecedores', icone: '⚖', fin: true },
     { rota: '/notas', rotulo: 'Notas Fiscais', icone: '🗎' },
   ] },
   { grupo: 'Relatórios', itens: [
@@ -88,6 +90,7 @@ function Conteudo({ rota, perfil }) {
     case '/compras': return <Compras />;
     case '/compras/entrada': return fin ? <EntradaNota /> : semAcesso;
     case '/compras/lista': return fin ? <ListaCompras /> : semAcesso;
+    case '/compras/precos': return fin ? <PrecosFornecedores /> : semAcesso;
     case '/marketplaces': return fin ? <Marketplaces params={params} /> : semAcesso;
     case '/painel-financeiro': return fin ? <PainelCaixa /> : semAcesso;
     case '/notas': return <NotasFiscais params={params} />;

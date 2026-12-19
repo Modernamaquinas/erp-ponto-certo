@@ -156,3 +156,8 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   (`coalesce(entrega_data, data)`) é o escolhido e, quando o dia é hoje ou futuro, as pendentes de dias anteriores. Linha amarela =
   pendente, verde = entregue (`Tabela classeLinha`). `entrega_concluir(venda, concluida)` (definer) grava `entrega_concluida_em/_por`;
   só responsável por entregas, admin ou financeiro. O push da venda com entrega abre `/entregas`.
+- Preços de fornecedores / cotação (042/043, `docs/b2b.md`): `/compras/precos` (`PrecosFornecedores.jsx`) importa a tabela do B2B em .xlsx/.csv
+  (`src/lib/planilha.js`, leitor próprio sem biblioteca, testado em `tests/planilha.test.mjs`) por `precos_fornecedor_importar` (lotes de 2.000,
+  casa por vínculo → código da nota → EAN; fator = embalagem ou fator da nota). Lista de compras → "Menor preço": `cotacao_produtos` = uma oferta
+  por fornecedor (tabela válida, senão o mais recente entre tabela e última compra), custo = preço ÷ fator × (1 + acréscimo IPI/ST/frete).
+  API de fornecedor: ainda nenhuma (CNX, Diferpan, Osten, Depecil só têm B2B); conector entra em `api/_lib/b2b/` com origem 'api'.
