@@ -648,3 +648,4 @@ button.cartao:hover { border-color: var(--marca); }
   .tabela tr.linha-pendente.clicavel:hover td { background: #4d4114; }
   .tabela tr.linha-entregue.clicavel:hover td { background: #1d452c; }
 }
+.pdv-entrega-salvar { flex-basis: 100%; font-size: 13px; }

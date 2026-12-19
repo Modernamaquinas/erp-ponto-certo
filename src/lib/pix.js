@@ -2,7 +2,7 @@
 // O cliente cola no app do banco e o pagamento já vem com a chave, o nome da loja e o valor preenchidos.
 // Estrutura: campos ID(2) + tamanho(2) + valor; no fim o CRC16-CCITT (0x1021, início 0xFFFF) sobre tudo, incluindo "6304".
 
-function cpfValido(d) {
+export function cpfValido(d) {
   if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
   for (const n of [9, 10]) {
     let soma = 0;

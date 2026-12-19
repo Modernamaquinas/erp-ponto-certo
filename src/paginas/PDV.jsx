@@ -11,6 +11,14 @@ import { BuscaCliente } from './NotasFiscais.jsx';
 import { PreVendasAbertas } from './PreVenda.jsx';
 import EnviarWhatsApp from '../componentes/EnviarWhatsApp.jsx';
 import { atualizarSeHouverVersaoNova } from '../lib/versaoNova.js';
+import { cpfValido } from '../lib/pix.js';
+
+function cnpjValido(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = (n) => { let s = 0; let p = n - 7; for (let i = 0; i < n; i++) { s += Number(d[i]) * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(d[12]) && dv(13) === Number(d[13]);
+}
+const docValido = (d) => (d.length === 11 ? cpfValido(d) : d.length === 14 ? cnpjValido(d) : false);
 
 // PDV (venda no balcão) e orçamento. A tela só libera depois do código de 4 dígitos do operador,
 // que vai junto em cada operação (o servidor confere permissões de desconto, estoque e custo).
@@ -330,7 +338,7 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
   // Desconto, frete e endereço ficam sempre visíveis (todos opcionais; o frete soma no total). "Entrega" abre os
   // detalhes para o entregador: quem recebe, telefone, data e horário (preenchidos pelo cadastro quando há cliente)
   const [entrega, setEntrega] = useState(false);
-  const [ent, setEnt] = useState({ nome: '', telefone: '', data: hoje(), horario: '' });
+  const [ent, setEnt] = useState({ nome: '', telefone: '', data: hoje(), horario: '', cpf: '', salvarCliente: true });
   const setE = (k) => (e) => setEnt((x) => ({ ...x, [k]: e.target.value }));
   async function marcarEntrega(v) {
     setEntrega(v);
@@ -376,16 +384,34 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
       if (!cliente && !ent.nome.trim()) return avisar('Entrega: informe o nome de quem recebe.', 'erro');
       if (!cliente && ent.telefone.replace(/\D/g, '').length < 10) return avisar('Entrega: informe o telefone com DDD.', 'erro');
       if (ent.data && ent.data < hoje()) return avisar('Entrega: a data já passou.', 'erro');
+      const docEnt = ent.cpf.replace(/\D/g, '');
+      if (!cliente && docEnt && !docValido(docEnt)) return avisar('Entrega: CPF (11 dígitos) ou CNPJ (14) inválido. Confira os números.', 'erro');
     }
     if (num(frete) > 0 && !cliente) return avisar('Venda com frete precisa do cliente cadastrado: a nota de entrega leva o CPF/CNPJ e o endereço dele.', 'erro');
     if (descPerc > Number(op.desconto_maximo) + 0.001) return avisar(`Desconto acima do máximo de ${numero(op.desconto_maximo)}% para ${op.nome}.`, 'erro');
     setEnviando(true);
     try {
+      // Entrega de cliente sem cadastro, com CPF: confirma e salva no cadastro de clientes (ou usa o que já existe com esse CPF)
+      let novoCliente = null;
+      const docEnt = ent.cpf.replace(/\D/g, '');
+      if (entrega && !cliente && docEnt && ent.salvarCliente) {
+        const existente = ou(await supabase.from('clientes').select('id, nome, cpf_cnpj').eq('cpf_cnpj', docEnt).limit(1)).data[0];
+        if (existente) {
+          if (!window.confirm(`O CPF/CNPJ ${documento(docEnt)} já está cadastrado em ${existente.nome} (cliente ${existente.id}). Usar esse cadastro nesta venda?`)) { setEnviando(false); return; }
+          novoCliente = existente;
+        } else {
+          if (!window.confirm(`Salvar ${ent.nome.trim().toUpperCase()} (${documento(docEnt)}) no cadastro de clientes, com o telefone e o endereço da entrega?`)) { setEnviando(false); return; }
+          const id = ou(await supabase.rpc('cliente_rapido', { p: { nome: ent.nome.trim(), cpf_cnpj: docEnt, celular: ent.telefone, endereco: endereco.trim() } })).data;
+          novoCliente = { id, nome: ent.nome.trim().toUpperCase(), cpf_cnpj: docEnt };
+          avisar(`Cliente ${novoCliente.nome} salvo no cadastro (código ${id}).`);
+        }
+      }
       const pagamentos = pags.filter((p) => efetivo(p) > 0).map((p) => ({ forma: p.forma, valor: efetivo(p),
         ...(p.forma === 'crediario' ? { parcelas: Number(p.parcelas) || 1, primeiro_vencimento: p.primeiro_vencimento } : {}) }));
       const dadosEntrega = entrega ? { nome: ent.nome.trim() || cliente?.nome || '', telefone: ent.telefone.trim(), data: ent.data || null, horario: ent.horario.trim() } : null;
       const extra = { frete: num(frete), endereco_entrega: endereco.trim() || undefined, documento_fiscal: docFiscal, entrega: dadosEntrega || undefined };
-      const r = await enviar({ pagamentos, cpf: nfe ? undefined : cpf.replace(/\D/g, '') || undefined, ...extra });
+      const cpfNota = nfe ? undefined : cpf.replace(/\D/g, '') || docEnt || undefined;
+      const r = await enviar({ pagamentos, cpf: cpfNota, ...extra, ...(novoCliente ? { cliente_id: novoCliente.id, cliente_nome: undefined } : {}) });
       aoConcluir(r, pagamentos, { frete: extra.frete, endereco: extra.endereco_entrega, entrega: dadosEntrega, documento_fiscal: docFiscal });
     } catch (e) { avisar(e.message, 'erro'); setEnviando(false); }
   }
@@ -422,9 +448,17 @@ function Pagamento({ op, total: totalItens, cliente, descGeral, setDescGeral, to
         <div className="pdv-entrega">
           <Campo rotulo={cliente ? 'Quem recebe' : 'Nome do cliente'}><input value={ent.nome} onChange={setE('nome')} maxLength={80} placeholder={cliente?.nome || 'Nome'} /></Campo>
           <Campo rotulo="Telefone"><input value={ent.telefone} onChange={setE('telefone')} inputMode="tel" maxLength={20} placeholder="(54) 99999-9999" /></Campo>
+          {!cliente && <Campo rotulo="CPF/CNPJ do cliente"><input value={ent.cpf} onChange={setE('cpf')} inputMode="numeric" maxLength={18} placeholder="000.000.000-00" /></Campo>}
           <Campo rotulo="Data da entrega"><input type="date" value={ent.data} min={hoje()} onChange={setE('data')} /></Campo>
           <Campo rotulo="Horário"><input value={ent.horario} onChange={setE('horario')} maxLength={30} placeholder="ex.: 14h às 16h" list="pdv-horarios" />
             <datalist id="pdv-horarios"><option value="Manhã" /><option value="Tarde" /><option value="8h às 10h" /><option value="10h às 12h" /><option value="13h30 às 15h30" /><option value="15h30 às 18h" /></datalist></Campo>
+          {!cliente && ent.cpf.replace(/\D/g, '').length > 0 && (
+            <label className="campo-check pdv-entrega-salvar">
+              <input type="checkbox" checked={ent.salvarCliente} onChange={(e) => setEnt((x) => ({ ...x, salvarCliente: e.target.checked }))} />
+              Salvar no cadastro de clientes ao finalizar (nome, CPF, telefone e endereço)
+              {ent.cpf.replace(/\D/g, '').length >= 11 && !docValido(ent.cpf.replace(/\D/g, '')) && <span className="texto-erro"> — CPF/CNPJ inválido</span>}
+            </label>
+          )}
         </div>
       )}
       {descPerc > Number(op.desconto_maximo) + 0.001 && <Aviso tipo="erro">Desconto de {numero(descPerc.toFixed(2))}% acima do permitido para {op.nome}.</Aviso>}
