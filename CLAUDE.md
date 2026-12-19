@@ -152,3 +152,7 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   `api/avisos.js`). O responsável ativa em cada aparelho (`componentes/AvisosEntrega.jsx`, `src/lib/avisos.js`; `public/sw.js` só trata push,
   sem cache). iPhone: só com o ERP na tela de início (`manifest.webmanifest`). Sair desliga os avisos do aparelho. Chaves VAPID na Vercel por
   `scripts/configurar-avisos.mjs`; trocá-las obriga a ativar de novo em cada aparelho.
+- Entregas (`/entregas`, `Entregas.jsx`, 041): `entregas_do_dia(dia)` (invoker) traz as vendas finalizadas com entrega cujo dia
+  (`coalesce(entrega_data, data)`) é o escolhido e, quando o dia é hoje ou futuro, as pendentes de dias anteriores. Linha amarela =
+  pendente, verde = entregue (`Tabela classeLinha`). `entrega_concluir(venda, concluida)` (definer) grava `entrega_concluida_em/_por`;
+  só responsável por entregas, admin ou financeiro. O push da venda com entrega abre `/entregas`.

@@ -9,7 +9,7 @@ test('mensagem da entrega: quem recebe, endereço, data/horário, telefone, tota
   const m = mensagemEntrega({ id: 1000123, total: 152.5, entrega_nome: 'MARIA', endereco_entrega: 'RUA A, 10 - CENTRO',
     entrega_data: '2026-12-21', entrega_horario: 'manhã', entrega_telefone: '(49) 99999-0000' });
   assert.equal(m.titulo, '🚚 Nova entrega — venda 1000123');
-  assert.equal(m.url, '/#/vendas?numero=1000123');
+  assert.equal(m.url, '/#/entregas');
   assert.equal(m.tag, 'entrega-1000123');
   const linhas = m.corpo.split('\n');
   assert.deepEqual(linhas.slice(0, 4), ['MARIA', 'RUA A, 10 - CENTRO', 'Entregar: 21/12/2026 manhã', 'Tel.: (49) 99999-0000']);

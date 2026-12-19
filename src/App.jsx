@@ -28,6 +28,7 @@ import Contagem from './paginas/Contagem.jsx';
 import Vendas from './paginas/Vendas.jsx';
 import Compras from './paginas/Compras.jsx';
 import Usuarios from './paginas/Usuarios.jsx';
+import Entregas from './paginas/Entregas.jsx';
 import AvisosEntrega from './componentes/AvisosEntrega.jsx';
 import { desativarAvisos } from './lib/avisos.js';
 
@@ -56,6 +57,7 @@ const MENU = [
     { rota: '/prevenda', rotulo: 'Pré-venda (celular)', icone: '📱' },
     { rota: '/orcamentos', rotulo: 'Orçamentos', icone: '✎' },
     { rota: '/vendas', rotulo: 'Vendas', icone: '$' },
+    { rota: '/entregas', rotulo: 'Entregas', icone: '🚚' },
     { rota: '/compras', rotulo: 'Notas de Compra', icone: '⎘' },
     { rota: '/compras/entrada', rotulo: 'Entrada de nota (XML)', icone: '⇩', fin: true },
     { rota: '/compras/lista', rotulo: 'Lista de compras', icone: '☰', fin: true },
@@ -82,6 +84,7 @@ function Conteudo({ rota, perfil }) {
     case '/contagem': return <Contagem params={params} />;
     case '/fornecedores': return <Fornecedores />;
     case '/vendas': return <Vendas params={params} />;
+    case '/entregas': return <Entregas />;
     case '/compras': return <Compras />;
     case '/compras/entrada': return fin ? <EntradaNota /> : semAcesso;
     case '/compras/lista': return fin ? <ListaCompras /> : semAcesso;

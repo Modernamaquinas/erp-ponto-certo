@@ -627,3 +627,17 @@ button.cartao:hover { border-color: var(--marca); }
 .avisos-rodape .link { background: none; border: 0; padding: 0; color: #fff; text-decoration: underline; cursor: pointer; font-size: 12px; }
 .avisos-rodape .link:disabled { opacity: .5; cursor: default; }
 .lateral-rodape > .btn-peq + .btn-peq { margin-top: 6px; }
+
+/* Entregas (/entregas): amarelo = pendente, verde = entregue */
+.btn-ok { background: var(--ok); color: #fff; }
+.tabela tr.linha-pendente td { background: #fff6cc; }
+.tabela tr.linha-entregue td { background: #dcf5e1; }
+.tabela tr.linha-pendente.clicavel:hover td { background: #ffef9e; }
+.tabela tr.linha-entregue.clicavel:hover td { background: #c6eecf; }
+.entrega-atalhos { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+@media (prefers-color-scheme: dark) {
+  .tabela tr.linha-pendente td { background: #3d3410; }
+  .tabela tr.linha-entregue td { background: #163522; }
+  .tabela tr.linha-pendente.clicavel:hover td { background: #4d4114; }
+  .tabela tr.linha-entregue.clicavel:hover td { background: #1d452c; }
+}

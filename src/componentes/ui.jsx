@@ -101,7 +101,7 @@ export function Cartao({ rotulo, valor, detalhe, tipo, onClick }) {
  * colunas: [{ titulo, campo?, render?(linha), alinhar?: 'dir'|'centro', classe? }]
  * selecao: { selecionados: Set, alternar(id), alternarTodos(ids), podeSelecionar?(linha) }
  */
-export function Tabela({ colunas, linhas, chave = 'id', aoClicar, selecao, carregando, erro, vazio = 'Nada encontrado.', rodape }) {
+export function Tabela({ colunas, linhas, chave = 'id', aoClicar, selecao, carregando, erro, vazio = 'Nada encontrado.', rodape, classeLinha }) {
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   const selecionaveis = selecao ? (linhas || []).filter((l) => !selecao.podeSelecionar || selecao.podeSelecionar(l)) : [];
   const todos = selecao && selecionaveis.length > 0 && selecionaveis.every((l) => selecao.selecionados.has(l[chave]));
@@ -123,7 +123,7 @@ export function Tabela({ colunas, linhas, chave = 'id', aoClicar, selecao, carre
           {(linhas || []).map((l) => {
             const pode = selecao && (!selecao.podeSelecionar || selecao.podeSelecionar(l));
             return (
-              <tr key={l[chave]} onClick={aoClicar ? () => aoClicar(l) : undefined} className={aoClicar ? 'clicavel' : undefined}>
+              <tr key={l[chave]} onClick={aoClicar ? () => aoClicar(l) : undefined} className={[aoClicar && 'clicavel', classeLinha && classeLinha(l)].filter(Boolean).join(' ') || undefined}>
                 {selecao && (
                   <td className="col-sel" onClick={(e) => e.stopPropagation()}>
                     {pode && <input type="checkbox" aria-label="Selecionar" checked={selecao.selecionados.has(l[chave])} onChange={() => selecao.alternar(l[chave])} />}

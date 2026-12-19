@@ -47,7 +47,7 @@ export function mensagemEntrega(v) {
     v.entrega_telefone ? `Tel.: ${v.entrega_telefone}` : '',
     `Total ${moeda(v.total)}`,
   ].filter(Boolean).join('\n');
-  return { titulo: `🚚 Nova entrega — venda ${v.id}`, corpo, url: `/#/vendas?numero=${v.id}`, tag: `entrega-${v.id}` };
+  return { titulo: `🚚 Nova entrega — venda ${v.id}`, corpo, url: '/#/entregas', tag: `entrega-${v.id}` };
 }
 
 /** Avisa todos os responsáveis por entregas (ativos) de uma venda com entrega. Nunca lança erro. */
