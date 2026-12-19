@@ -619,3 +619,11 @@ button.cartao:hover { border-color: var(--marca); }
 .busca-cliente-linha { display: flex; gap: 8px; align-items: flex-end; }
 .busca-cliente-linha > :first-child { flex: 1; min-width: 0; }
 .busca-cliente-linha .btn { white-space: nowrap; margin-bottom: 2px; }
+
+/* Avisos de entrega (Web Push) — componentes/AvisosEntrega.jsx */
+.avisos-convite { margin-bottom: 16px; }
+.avisos-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.avisos-rodape { display: grid; gap: 2px; font-size: 12px; color: #d8d6d9; margin-bottom: 8px; }
+.avisos-rodape .link { background: none; border: 0; padding: 0; color: #fff; text-decoration: underline; cursor: pointer; font-size: 12px; }
+.avisos-rodape .link:disabled { opacity: .5; cursor: default; }
+.lateral-rodape > .btn-peq + .btn-peq { margin-top: 6px; }

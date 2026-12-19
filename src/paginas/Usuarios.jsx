@@ -29,7 +29,7 @@ export default function Usuarios() {
         colunas={[
           { titulo: 'Nome', campo: 'nome' },
           { titulo: 'Nº do cadastro (PDV)', render: (l) => (l.op ? <span className="cod">••••</span> : <Etiqueta tipo="alerta">sem número</Etiqueta>) },
-          { titulo: 'Login no ERP', render: (l) => (l.login ? <>{l.login.email} <Etiqueta>{PAPEIS[l.login.papel]}</Etiqueta></> : '—') },
+          { titulo: 'Login no ERP', render: (l) => (l.login ? <>{l.login.email} <Etiqueta>{PAPEIS[l.login.papel]}</Etiqueta>{l.login.responsavel_entregas && <> <Etiqueta tipo="ok">🚚 Entregas</Etiqueta></>}</> : '—') },
           { titulo: 'Desconto máx.', alinhar: 'dir', render: (l) => (l.op ? `${numero(l.op.desconto_maximo)}%` : '') },
           { titulo: 'Situação', render: (l) => ((l.op ? l.op.ativo : l.login.ativo) ? <Etiqueta tipo="ok">Ativo</Etiqueta> : <Etiqueta>Inativo</Etiqueta>) },
         ]} />
@@ -49,6 +49,7 @@ function EditarUsuario({ linha, aoFechar, aoSalvar }) {
     desconto_maximo: String(op.desconto_maximo ?? 5).replace('.', ','), vende_sem_estoque: !!op.vende_sem_estoque,
     vende_abaixo_custo: !!op.vende_abaixo_custo, converte_orcamento: op.converte_orcamento ?? true,
     temLogin: !!login, email: login?.email || '', senha: '', papel: login?.papel || 'vendedor',
+    responsavel_entregas: !!login?.responsavel_entregas,
   });
   const [salvando, setSalvando] = useState(false);
   const set = (k) => (e) => setU({ ...u, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -67,9 +68,10 @@ function EditarUsuario({ linha, aoFechar, aoSalvar }) {
       // 1. login no ERP (opcional)
       let userId = login?.user_id || op.user_id || null;
       if (u.temLogin && !login) {
-        userId = (await api('usuarios', { corpo: { nome, email: u.email.trim(), senha: u.senha, papel: u.papel } })).user_id;
+        userId = (await api('usuarios', { corpo: { nome, email: u.email.trim(), senha: u.senha, papel: u.papel, responsavel_entregas: u.responsavel_entregas } })).user_id;
       } else if (login) {
-        ou(await supabase.from('perfis').update({ nome, papel: souEu ? login.papel : u.papel, ativo: souEu ? true : u.ativo }).eq('user_id', login.user_id));
+        ou(await supabase.from('perfis').update({ nome, papel: souEu ? login.papel : u.papel, ativo: souEu ? true : u.ativo,
+          responsavel_entregas: u.responsavel_entregas }).eq('user_id', login.user_id));
       }
       // 2. número do cadastro + permissões do PDV
       const dados = { nome, ativo: u.ativo, desconto_maximo: desc, vende_sem_estoque: u.vende_sem_estoque, vende_abaixo_custo: u.vende_abaixo_custo,
@@ -117,8 +119,15 @@ function EditarUsuario({ linha, aoFechar, aoSalvar }) {
             </Campo>
           </>}
         </>}
+        {(login || u.temLogin) && (
+          <label className="check campo-largo">
+            <input type="checkbox" checked={u.responsavel_entregas} onChange={set('responsavel_entregas')} />
+            {' '}🚚 Responsável por entregas — recebe uma notificação no celular a cada venda com entrega
+          </label>
+        )}
       </form>
-      {!u.temLogin && !login && <Aviso>Sem login: a pessoa só usa o número do cadastro para liberar o PDV num computador já conectado ao ERP.</Aviso>}
+      {!u.temLogin && !login && <Aviso>Sem login: a pessoa só usa o número do cadastro para liberar o PDV num computador já conectado ao ERP. Para ser responsável por entregas (avisos no celular), precisa de login.</Aviso>}
+      {u.responsavel_entregas && <Aviso>Os avisos chegam nos aparelhos em que esta pessoa entrar no ERP e tocar em "Ativar avisos neste aparelho". No iPhone, antes, adicione o ERP à tela de início.</Aviso>}
     </Modal>
   );
 }

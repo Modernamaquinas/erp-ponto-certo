@@ -7,12 +7,14 @@
 //   orcamento_salvar    { codigo, id?, itens, ... }      -> { id }
 //   orcamento_cancelar  { codigo, id }
 //   consignado_devolver { codigo, id }                   consignado devolvido por inteiro / reserva liberada (estoque volta)
-// finalizar aceita entrega? { nome, telefone, data, horario } (com endereco_entrega)
+// finalizar aceita entrega? { nome, telefone, data, horario } (com endereco_entrega); venda com entrega avisa por push os
+// usuários marcados como responsáveis por entregas (api/_lib/avisos.js)
 import { supabaseServico, exigirUsuario, rota, ErroHttp } from './_lib/supabase.js';
 import { emitirNotaDaVenda } from './_lib/pdv.js';
 import { sincronizarMl, mlConfigurado } from './_lib/marketplaces.js';
 import { sincronizarShopee } from './_lib/shopeeLoja.js';
 import { shopeeConfigurada } from './_lib/shopee.js';
+import { avisarEntrega } from './_lib/avisos.js';
 
 // Depois de uma venda/consignado/reserva que mexe no estoque: atualiza os anúncios do ML e da Shopee na hora (pedidos novos do canal
 // primeiro, para não reenviar quantidade velha). Nunca derruba a venda: erro fica no anúncio e a rotina agendada tenta de novo.
@@ -63,6 +65,7 @@ export default rota(async (req, res) => {
       const pago = (c.pagamentos || []).reduce((s, x) => s + Number(x.valor || 0), 0);
       const resposta = { venda_id: vendaId, total: Number(venda.total), troco: Math.round((pago - Number(venda.total)) * 100) / 100 };
       const canais = atualizarCanais(sb); // em paralelo com a NFC-e
+      const aviso = p.entrega ? avisarEntrega(sb, vendaId) : null; // push aos responsáveis por entregas (nunca derruba a venda)
       if (c.emitir_nfce !== false) {
         // a venda já está gravada: se a NFC-e falhar, ela pode ser emitida de novo depois (acao emitir_nfce)
         try {
@@ -72,6 +75,7 @@ export default rota(async (req, res) => {
         }
       }
       resposta.canais = await canais;
+      if (aviso) resposta.aviso_entrega = await aviso;
       return res.json(resposta);
     }
 

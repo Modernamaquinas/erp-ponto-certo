@@ -1,5 +1,5 @@
 // GET  /api/usuarios            lista usuários (admin)
-// POST /api/usuarios { email, senha, nome, papel }  cria usuário (admin)
+// POST /api/usuarios { email, senha, nome, papel, responsavel_entregas? }  cria usuário (admin)
 import { supabaseServico, exigirUsuario, rota, ErroHttp } from './_lib/supabase.js';
 
 const PAPEIS = ['admin', 'financeiro', 'vendedor'];
@@ -17,13 +17,13 @@ export default rota(async (req, res) => {
   }
 
   if (req.method === 'POST') {
-    const { email, senha, nome, papel } = req.body || {};
+    const { email, senha, nome, papel, responsavel_entregas } = req.body || {};
     if (!email || !nome) throw new ErroHttp(400, 'Informe nome e e-mail');
     if (!senha || String(senha).length < 8) throw new ErroHttp(400, 'A senha deve ter ao menos 8 caracteres');
     if (!PAPEIS.includes(papel)) throw new ErroHttp(400, 'Papel inválido');
     const { data, error } = await sb.auth.admin.createUser({ email, password: senha, email_confirm: true });
     if (error) throw new ErroHttp(400, error.message);
-    const { error: e2 } = await sb.from('perfis').insert({ user_id: data.user.id, nome, papel });
+    const { error: e2 } = await sb.from('perfis').insert({ user_id: data.user.id, nome, papel, responsavel_entregas: responsavel_entregas === true });
     if (e2) {
       await sb.auth.admin.deleteUser(data.user.id);
       throw e2;

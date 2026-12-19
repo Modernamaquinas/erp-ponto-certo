@@ -28,6 +28,11 @@ import Contagem from './paginas/Contagem.jsx';
 import Vendas from './paginas/Vendas.jsx';
 import Compras from './paginas/Compras.jsx';
 import Usuarios from './paginas/Usuarios.jsx';
+import AvisosEntrega from './componentes/AvisosEntrega.jsx';
+import { desativarAvisos } from './lib/avisos.js';
+
+// ao sair, este aparelho deixa de receber os avisos de entrega (outro usuário pode entrar nele)
+const sair = () => desativarAvisos().catch(() => {}).finally(() => supabase.auth.signOut());
 
 const MENU = [
   { grupo: 'Geral', itens: [{ rota: '/', rotulo: 'Painel', icone: '◧' }] },
@@ -161,7 +166,8 @@ export default function App() {
           <div className="lateral-rodape">
             <span className="usuario-nome">{perfil.nome}</span>
             <span className="usuario-papel">{perfil.papel}</span>
-            <button type="button" className="btn btn-sec btn-peq" onClick={() => supabase.auth.signOut()}>Sair</button>
+            {perfil.responsavel_entregas && <AvisosEntrega rodape />}
+            <button type="button" className="btn btn-sec btn-peq" onClick={sair}>Sair</button>
           </div>
         </aside>
         <div className="principal">
@@ -169,7 +175,10 @@ export default function App() {
             <button type="button" className="btn-icone" aria-label="Menu" onClick={() => setMenuAberto((v) => !v)}>☰</button>
             <img src="/logo.png" alt="Ponto Certo" />
           </header>
-          <main><Conteudo rota={rota} perfil={perfil} /></main>
+          <main>
+            {perfil.responsavel_entregas && <AvisosEntrega />}
+            <Conteudo rota={rota} perfil={perfil} />
+          </main>
         </div>
         {menuAberto && <div className="veu" onClick={() => setMenuAberto(false)} />}
       </div>

@@ -147,3 +147,8 @@ ERP web da Ponto Certo Ferragens (pt-BR), substituindo o DirectControl/Acertsoft
   Modo "Vários itens" da mesma janela: com o fundo do balcão calibrado vazio (guardado por câmera no localStorage `pc-fundo-balcao:<id>`),
   `src/lib/separarItens.js` separa os objetos pela diferença com o fundo (sem DOM, testado em `tests/separar-itens.test.mjs`); sem fundo,
   ou para corrigir, o operador toca em cada item. Cada recorte quadrado → 3 sugestões, escolhas iguais somam quantidade, "Adicionar todos".
+- Avisos de entrega (040, Web Push): `perfis.responsavel_entregas` marcado em Usuários (só para quem tem login). `finalizar` do PDV com
+  entrega chama `avisarEntrega` (`api/_lib/avisos.js`, lib `web-push`) para os aparelhos em `push_inscricoes` (só service role, via
+  `api/avisos.js`). O responsável ativa em cada aparelho (`componentes/AvisosEntrega.jsx`, `src/lib/avisos.js`; `public/sw.js` só trata push,
+  sem cache). iPhone: só com o ERP na tela de início (`manifest.webmanifest`). Sair desliga os avisos do aparelho. Chaves VAPID na Vercel por
+  `scripts/configurar-avisos.mjs`; trocá-las obriga a ativar de novo em cada aparelho.
